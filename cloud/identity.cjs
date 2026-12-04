@@ -1,7 +1,7 @@
 'use strict';
 const {createHash,randomBytes}=require('node:crypto');
 const providers=Object.freeze({
- google:{issuer:'https://accounts.google.com',authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',userInfo:'https://openidconnect.googleapis.com/v1/userinfo',scope:'openid',header:'Bearer'},
+ google:{issuer:'https://accounts.google.com',authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',userInfo:'https://openidconnect.googleapis.com/v1/userinfo',scope:'openid email',header:'Bearer'},
  yandex:{issuer:'https://login.yandex.ru',authorize:'https://oauth.yandex.ru/authorize',token:'https://oauth.yandex.ru/token',userInfo:'https://login.yandex.ru/info?format=json',scope:'login:info',header:'OAuth'}
 });
 const random=()=>randomBytes(32).toString('base64url');
@@ -50,7 +50,9 @@ function createIdentityService({baseUrl,clients,pending,fetcher=globalThis.fetch
   const subject=name==='google'?user?.sub:user?.id;
   if(typeof subject!=='string'||!subject||subject.length>255||
    (name==='yandex'&&user.client_id!==p.clientId))throw Error('Invalid provider identity');
-  return {provider:name,issuer:p.issuer,subject};
+  const identity={provider:name,issuer:p.issuer,subject};
+  if(name==='google'&&user.email_verified===true&&typeof user.email==='string')identity.verifiedEmail=user.email;
+  return identity;
  }
  return {start,complete};
 }
