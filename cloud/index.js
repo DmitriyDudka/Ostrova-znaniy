@@ -7,6 +7,7 @@ const {createFamilyService}=require('./family.cjs');
 const {createYdbFamilyStore}=require('./ydb-family-store.cjs');
 const {createProgressService}=require('./progress.cjs');
 const {createYdbProgressStore}=require('./ydb-progress-store.cjs');
+const {createAccounts}=require('./accounts.cjs');
 const {createHttpHandler}=require('./http.cjs');
 const security={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 const hash=x=>createHash('sha256').update(x).digest();
@@ -28,7 +29,7 @@ async function setup(){
   allowIdentity(i){return Boolean(expected&&i.provider==='google'&&i.verifiedEmail&&timingSafeEqual(hash(expected),hash(i.verifiedEmail.trim().toLowerCase())));}});
  const identity=createIdentityService({baseUrl:process.env.APP_ORIGIN,clients:{google:{id:process.env.GOOGLE_CLIENT_ID,secret:process.env.GOOGLE_CLIENT_SECRET}},pending:store.pending});
  const progress=createProgressService({store:createYdbProgressStore(sql),resolveFamily:family.resolveProgressAccess});
- return createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,providerNames:googleEnabled?['google']:[]});
+ return createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,accounts:createAccounts({store,family}),providerNames:googleEnabled?['google']:[]});
 }
 exports.handler=async event=>{
  try{
@@ -37,7 +38,7 @@ exports.handler=async event=>{
   if(method==='GET'){
    if(route==='/')return body(200,html('Семейная версия','home','<p>Тестовый доступ по приглашению.</p><p><a class="primary" href="/family">Вход для родителя</a> <a class="secondary" href="/child">Вход для ребёнка</a></p>'));
    if(route==='/family')return body(200,html('Вход для родителя','parent',process.env.GOOGLE_CLIENT_ID?parent:'<p>Вход через Google в семейном тесте пока отключён. Детский профиль открывается по приглашению.</p><a href="/child">Вход для ребёнка</a>'));
-   if(route==='/child')return body(200,html('Вход для ребёнка','child','<p>Почта и пароль не нужны.</p><a href="/">На главную</a>'));
+   if(route==='/child')return body(200,html('Вход для ребёнка','child',`<p>Войди с логином и паролем или открой одноразовое приглашение, если вход ещё не настроен.</p><form id="child-login"><label>Логин <input name="login" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="none"></label><label>Пароль <input name="password" type="password" required autocomplete="current-password"></label><button type="submit">Войти</button></form><a href="/">На главную</a>`));
    if(route==='/study')return body(200,file('study.html'));
    if(['/icon-192.png','/icon-512.png'].includes(route))return {statusCode:200,headers:{...security,'Content-Type':'image/png'},isBase64Encoded:true,body:pic(route.slice(1)).toString('base64')};
    if(files.has(route))return body(200,file(route.slice(1)),files.get(route));
@@ -49,3 +50,4 @@ exports.handler=async event=>{
   return (await apiPromise)({...event,headers});
  }catch{return body(503,'Семейный сервис ещё не настроен или временно недоступен.','text/plain');}
 };
+

@@ -66,6 +66,11 @@ function createFamilyService({store,identityKey,allowIdentity=()=>false,now=Date
   if(s.scope==='parent')return {id:s.familyId,childIds:(await store.listChildren(s.familyId)).map(x=>x.id)};
   return null;
  }
- return {signIn,children,addChild,childLink,enterChild,session,resolveProgressAccess};
+ async function logout(token){
+  if(typeof token==='string'&&tokenPattern.test(token))await store.deleteSession(digest(token));
+ }
+ return {signIn,children,addChild,childLink,enterChild,session,resolveProgressAccess,logout,
+  issueChildSession:(familyId,childId)=>issue('child',familyId,childId)};
 }
 module.exports={createFamilyService};
+

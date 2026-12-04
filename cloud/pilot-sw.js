@@ -1,5 +1,5 @@
 'use strict';
-const cacheName='ostrova-pilot-assets-v1';
+const cacheName='ostrova-pilot-assets-v2';
 const allowed=new Set(['/app.js','/family-ui.js','/content.js','/olympiads.js','/style.css','/icon.svg','/icon-192.png','/icon-512.png']);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -16,3 +16,4 @@ self.addEventListener('fetch',event=>{
   catch(e){return await cache.match(req)??Response.error();}
  })());
 });
+

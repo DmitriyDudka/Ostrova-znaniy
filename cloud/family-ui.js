@@ -39,6 +39,14 @@
   try{await draw();}catch(e){if(e.status!==401)help('Сервис временно недоступен.');}
  }
  if(page==='child'){
+  const loginForm=document.getElementById('child-login');
+  loginForm.addEventListener('submit',async e=>{
+   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
+   b.disabled=true;help('Входим…');
+   try{await api('/api/child/login',{login:f.elements.login.value,password:f.elements.password.value});f.reset();location.replace('/study');}
+   catch(err){help(err.status===429?'Слишком много попыток. Попробуй через 15 минут.':err.status===503?'Сервис временно недоступен.':'Проверь логин и пароль.');}
+   finally{b.disabled=false;}
+  });
   let invite=new URLSearchParams(location.hash.slice(1)).get('invite');
   if(invite){
    history.replaceState(null,'','/child');
@@ -47,7 +55,7 @@
    catch{help('Ссылка недействительна, уже использована или истекла. Попросите родителя создать новую.');return;}
   }
   try{await api('/api/child/session');location.replace('/study');}
-  catch{help('Для первого входа откройте ссылку, которую создал родитель.');}
+  catch(e){if(e.status!==401)help('Не удалось проверить вход. Попробуй ещё раз.');}
  }
  if(page==='study'){
   try{
@@ -55,7 +63,38 @@
    if(!/^[a-f0-9-]{36}$/.test(childId))throw Error('bad profile');
    window.islandsPilotChildId=childId;
   }catch(e){if(e.status===401)location.replace('/child');else if(root)root.textContent='Не удалось проверить профиль. Проверьте интернет и обновите страницу.';return;}
+  const accountForm=document.getElementById('child-enroll'), logout=document.getElementById('child-logout');
+  const accountStatus=document.getElementById('account-status');
+  try{
+   const {configured}=await api('/api/child/account');
+   accountForm.hidden=configured; logout.hidden=!configured;
+   if(configured)accountStatus.textContent='Для этого профиля настроен вход по логину и паролю.';
+  }catch{accountStatus.textContent='Не удалось проверить настройки входа.';}
+  accountForm.addEventListener('submit',async e=>{
+   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
+   b.disabled=true;
+   try{
+    await api('/api/child/account',{login:f.elements.login.value,password:f.elements.password.value});
+    f.reset();f.hidden=true;logout.hidden=false;
+    accountStatus.textContent='Вход настроен. На другом устройстве используй тот же логин и пароль.';
+   }catch(err){accountStatus.textContent=err.status===409?'Логин занят или для профиля уже настроен вход.':err.status===429?'Слишком много попыток. Попробуй через 15 минут.':'Не удалось настроить вход. Проверь логин и пароль.';}
+   finally{b.disabled=false;}
+  });
+  logout.addEventListener('click',async()=>{
+   if(locked||pendingProfile){accountStatus.textContent='Подожди завершения синхронизации перед выходом.';return;}
+   logout.disabled=true;
+   try{await api('/api/child/logout',{});location.replace('/child');}
+   catch{accountStatus.textContent='Не удалось выйти. Попробуй ещё раз.';logout.disabled=false;}
+  });
   let locked=false,queued=false,timer=null;
+  let pendingProfile=null;
+  const pendingKey='islands-profile-pending-'+window.islandsPilotChildId;
+  try{pendingProfile=JSON.parse(localStorage.getItem(pendingKey));}catch{}
+  window.islandsProfileChanged=profile=>{
+   pendingProfile=profile;
+   try{localStorage.setItem(pendingKey,JSON.stringify(profile));}catch{}
+   window.islandsProgressChanged();
+  };
   async function sync(){
    if(locked){queued=true;return;}
    locked=true;
@@ -64,8 +103,23 @@
     const pack={version:1,completed:snapshot.completed,days:snapshot.days,hatched:snapshot.hatched};
     const result=await api('/api/child/progress',pack);
     window.islandsApplyCloudProgress(result.progress);
-    help('Прогресс сохранён в облаке.');
-   }catch(e){help(e.status===401?'Вход истёк. Попросите родителя открыть новую ссылку.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
+    let profileResult;
+    const submitted=pendingProfile;
+    if(submitted){
+     profileResult=await api('/api/child/profile',submitted);
+     if(pendingProfile===submitted){
+      pendingProfile=null;
+      try{localStorage.removeItem(pendingKey);}catch{}
+     }
+    }else{
+     profileResult=await api('/api/child/profile');
+     if(!pendingProfile&&!profileResult.profile&&(snapshot.name!=='Исследовательница'||snapshot.school)){
+      profileResult=await api('/api/child/profile',{name:snapshot.name,school:snapshot.school,initialize:true});
+     }
+    }
+    if(!pendingProfile&&profileResult.profile)window.islandsApplyCloudProfile(profileResult.profile);
+    help(pendingProfile?'Сохраняем изменения…':'Прогресс сохранён в облаке.');
+   }catch(e){help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
    finally{locked=false;if(queued){queued=false;sync();}}
   }
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
@@ -75,3 +129,4 @@
   script.onerror=()=>{if(root)root.textContent='Не удалось загрузить уроки.';};document.head.append(script);
  }
 })();
+

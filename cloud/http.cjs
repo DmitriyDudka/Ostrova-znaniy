@@ -29,7 +29,7 @@ function data(event){
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('invalid request');
  return parsed;
 }
-function createHttpHandler({origin,identity,family,progress,providerNames=['google']}){
+function createHttpHandler({origin,identity,family,progress,accounts,providerNames=['google']}){
  const site=new URL(origin);
  if(site.protocol!=='https:'||site.href!==site.origin+'/')throw Error('invalid origin');
  return async event=>{
@@ -64,6 +64,23 @@ function createHttpHandler({origin,identity,family,progress,providerNames=['goog
     const token=await family.enterChild(data(event).invite);
     return response(200,{ready:true},{'Set-Cookie':cookie(names.child,token,30*86400)});
    }
+   if(accounts&&path==='/api/child/account'){
+    if(method==='GET')return response(200,await accounts.info(child));
+    await accounts.enroll(child,data(event));
+    return response(201,{ready:true});
+   }
+   if(accounts&&path==='/api/child/login'&&method==='POST'){
+    const token=await accounts.signIn(data(event),event.requestContext?.identity?.sourceIp??event.requestContext?.http?.sourceIp);
+    return response(200,{ready:true},{'Set-Cookie':cookie(names.child,token,30*86400)});
+   }
+   if(accounts&&path==='/api/child/logout'&&method==='POST'){
+    await family.logout(child);
+    return response(200,{ready:true},{'Set-Cookie':cookie(names.child,'',0)});
+   }
+   if(accounts&&path==='/api/child/profile'){
+    if(method==='GET')return response(200,await accounts.getProfile(child));
+    return response(200,await accounts.putProfile(child,data(event)));
+   }
    if(path==='/api/child/session'&&method==='GET'){
     const s=await family.session(child);
     if(!s||s.scope!=='child'||!await family.resolveProgressAccess(child))return response(401,{error:'child sign-in required'});
@@ -78,6 +95,9 @@ function createHttpHandler({origin,identity,family,progress,providerNames=['goog
    return response(404,{error:'not found'});
   }catch(error){
    const msg=error?.message??'';
+   if(msg==='child required'||msg==='bad credentials')return response(401,{error:'sign-in required'});
+   if(msg==='account conflict')return response(409,{error:'account conflict'});
+   if(msg==='rate limited')return response(429,{error:'try later'},{'Retry-After':'900'});
    if(msg==='parent required')return response(401,{error:'parent sign-in required'});
    if(msg==='invalid invite'||msg==='child not found'||msg==='not found')return response(404,{error:'not found'});
    if(error instanceof SyntaxError||msg.startsWith('invalid ')||msg==='progress too large')return response(400,{error:'invalid data'});
@@ -86,3 +106,4 @@ function createHttpHandler({origin,identity,family,progress,providerNames=['goog
  };
 }
 module.exports={createHttpHandler};
+
