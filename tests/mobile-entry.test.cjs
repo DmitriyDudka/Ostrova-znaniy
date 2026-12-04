@@ -8,13 +8,13 @@ const js=readFileSync(require.resolve('../cloud/family-ui.js'),'utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
 function launch({firstHash='',fetchReply}) {
  const els={};
- for(const key of ['child-heading','child-sign-in','child-login','child-retry','family-status'])els[key]={
+ for(const key of ['child-heading-text','child-sign-in','child-login','child-retry','family-status'])els[key]={
   hidden:['child-sign-in','child-retry'].includes(key),events:{},addEventListener(k,f){this.events[k]=f;}
  };
  const redirects=[];
  const context={document:{body:{dataset:{familyPage:'child'}},querySelector:()=>null,getElementById:k=>els[k]},
   navigator:{},location:{hash:firstHash,replace:x=>redirects.push(x)},history:{replaceState(){}},fetch:fetchReply,
-  URLSearchParams,AbortSignal};
+  URLSearchParams,AbortSignal,setTimeout:(f)=>setImmediate(f)};
  const job=vm.runInNewContext(js,context);
  return {els,redirects,job};
 }
@@ -23,9 +23,9 @@ const reply=(status,body={})=>({status,ok:status===200,json:async()=>body});
 test('HTML starts with a loading heading and hides the credential form',async()=>{
  const res=await handler({httpMethod:'GET',path:'/child'});
  assert.equal(res.statusCode,200);
- assert.match(res.body,/<h1 id="child-heading">Открываем игру…<\/h1>/);
+ assert.match(res.body,/<span id="child-heading-text">Открываем игру…<\/span>/);
  assert.match(res.body,/<section id="child-sign-in" hidden>/);
- assert.match(res.body,/family-ui\.js\?v=3/);
+ assert.match(res.body,/family-ui\.js\?v=4/);
 });
 test('saved session never reveals the form, even while verification is pending',async()=>{
  let finish;
