@@ -1,0 +1,440 @@
+[
+  {
+    "id": "english-6",
+    "subject": "english",
+    "title": "Что умеет капитан?",
+    "rule": "Can значит «умею, могу». После can сразу называем действие: I can swim.",
+    "story": "Герои готовятся к путешествию. Узнай, кто что умеет.",
+    "questions": [
+      {
+        "prompt": "Лисёнок сказал: I can jump. Что он умеет?",
+        "answer": "Прыгать",
+        "options": [
+          "Прыгать",
+          "Рисовать",
+          "Петь"
+        ],
+        "hint": "Проверь слово после can.",
+        "explanation": "Jump — «прыгать». I can jump — «Я умею прыгать».",
+        "audioText": "I can jump."
+      },
+      {
+        "prompt": "Ответь «да» на Can you swim?",
+        "answer": "Yes, I can.",
+        "options": [
+          "No, I can’t.",
+          "I am eight.",
+          "Yes, I can."
+        ],
+        "hint": "В вопросе есть can. Найди короткий ответ с этим же словом, но без отрицания.",
+        "explanation": "На вопрос «Ты умеешь плавать?» ответ Yes, I can значит «Да, умею».",
+        "audioText": "Can you swim?"
+      },
+      {
+        "prompt": "Как сказать «Я не умею летать»?",
+        "answer": "I can’t fly.",
+        "options": [
+          "I can run.",
+          "I can’t fly.",
+          "I can fly."
+        ],
+        "hint": "Нужны слово «летать» и отрицание. Ищи короткое слово с апострофом.",
+        "explanation": "Fly — «летать», а can’t — «не могу, не умею»."
+      }
+    ]
+  },
+  {
+    "id": "english-7",
+    "subject": "english",
+    "title": "Перекус в бухте",
+    "rule": "Apple — яблоко, bread — хлеб, milk — молоко. I like… значит «мне нравится…».",
+    "story": "Собери перекус для команды по их просьбам.",
+    "questions": [
+      {
+        "prompt": "Что нравится Мии? Послушай или прочитай: I like milk.",
+        "answer": "Молоко",
+        "options": [
+          "Хлеб",
+          "Яблоки",
+          "Молоко"
+        ],
+        "hint": "Предмет назван в конце. Это напиток, а не еда.",
+        "explanation": "Milk — «молоко». I like milk — «Мне нравится молоко».",
+        "audioText": "I like milk."
+      },
+      {
+        "prompt": "Как сказать «Мне нравится хлеб»?",
+        "answer": "I like bread.",
+        "options": [
+          "I like apples.",
+          "I like bread.",
+          "I like milk."
+        ],
+        "hint": "Начало у всех одинаковое. Сравни только последнее слово.",
+        "explanation": "Bread значит «хлеб», поэтому I like bread — «Мне нравится хлеб»."
+      },
+      {
+        "prompt": "Тебе предлагают яблоко: An apple? Как вежливо согласиться?",
+        "answer": "Yes, please.",
+        "options": [
+          "Yes, please.",
+          "No, thank you.",
+          "Good night!"
+        ],
+        "hint": "Ищи «да» и вежливое слово.",
+        "explanation": "Yes, please значит «Да, пожалуйста». No, thank you — вежливый отказ.",
+        "audioText": "An apple?"
+      }
+    ]
+  },
+  {
+    "id": "english-8",
+    "subject": "english",
+    "title": "Оденься по погоде",
+    "rule": "Hat — шапка или шляпа, coat — пальто, shoes — обувь. My значит «мой, моя, мои».",
+    "story": "Перед выходом герой проверяет, всё ли он взял.",
+    "questions": [
+      {
+        "prompt": "Послушай или прочитай: This is my hat. Что показывает герой?",
+        "answer": "Свою шапку",
+        "options": [
+          "Свою обувь",
+          "Свою шапку",
+          "Своё пальто"
+        ],
+        "hint": "Ищи последнее слово. Этот предмет носят на голове.",
+        "explanation": "Hat — «шапка» или «шляпа»; my hat — «моя шапка».",
+        "audioText": "This is my hat."
+      },
+      {
+        "prompt": "Как сказать «Это моё пальто»?",
+        "answer": "This is my coat.",
+        "options": [
+          "This is my coat.",
+          "This is my hat.",
+          "These are my shoes."
+        ],
+        "hint": "После my должно быть название верхней одежды.",
+        "explanation": "Coat значит «пальто». This is my coat называют один предмет."
+      },
+      {
+        "prompt": "Где в реплике These are my shoes слово «обувь»?",
+        "answer": "shoes",
+        "options": [
+          "my",
+          "these",
+          "shoes"
+        ],
+        "hint": "Ищи слово, которым называют то, что надевают на ноги.",
+        "explanation": "Shoes — «туфли, ботинки, обувь»; my — «мои», these — «эти».",
+        "audioText": "These are my shoes."
+      }
+    ]
+  },
+  {
+    "id": "english-9",
+    "subject": "english",
+    "title": "По местам!",
+    "rule": "In — внутри, on — на, under — под. Положение предмета можно сказать короткой фразой.",
+    "story": "На корабле нужно найти вещи по голосовым подсказкам.",
+    "questions": [
+      {
+        "prompt": "Где кот? The cat is under the chair.",
+        "answer": "Под стулом",
+        "options": [
+          "Под стулом",
+          "На стуле",
+          "На столе"
+        ],
+        "hint": "Предмет — chair, «стул». Найди слово, которое показывает положение кота.",
+        "explanation": "Under — «под», chair — «стул», значит кот под стулом.",
+        "audioText": "The cat is under the chair."
+      },
+      {
+        "prompt": "Где книга? The book is in the bag.",
+        "answer": "В сумке",
+        "options": [
+          "Под сумкой",
+          "На сумке",
+          "В сумке"
+        ],
+        "hint": "Bag означает «сумка». Проверь, где именно книга относительно сумки.",
+        "explanation": "In показывает, что предмет находится внутри: in the bag — «в сумке».",
+        "audioText": "The book is in the bag."
+      },
+      {
+        "prompt": "Подбери английскую подпись: «Мяч на столе».",
+        "answer": "The ball is on the table.",
+        "options": [
+          "The ball is in the bag.",
+          "The ball is on the table.",
+          "The ball is under the table."
+        ],
+        "hint": "Найди table, «стол», и посмотри на слово перед ним.",
+        "explanation": "On the table означает «на столе», а under the table — «под столом»."
+      }
+    ]
+  },
+  {
+    "id": "english-10",
+    "subject": "english",
+    "title": "Домик на острове",
+    "rule": "Room — комната. Kitchen — кухня, bedroom — спальня, bathroom — ванная.",
+    "story": "Герои должны подписать комнаты на плане своего домика.",
+    "questions": [
+      {
+        "prompt": "Где обычно готовят еду?",
+        "answer": "In the kitchen.",
+        "options": [
+          "In the bedroom.",
+          "In the bathroom.",
+          "In the kitchen."
+        ],
+        "hint": "Kitchen похоже по началу на слово «кухня».",
+        "explanation": "In the kitchen — «на кухне». Bedroom — спальня, bathroom — ванная."
+      },
+      {
+        "prompt": "Где Тед? Послушай или прочитай: Ted is in the bedroom.",
+        "answer": "В спальне",
+        "options": [
+          "В ванной",
+          "В спальне",
+          "На кухне"
+        ],
+        "hint": "В первом кусочке bedroom спрятано bed — «кровать».",
+        "explanation": "Bedroom — «спальня», поэтому Ted is in the bedroom значит «Тед в спальне».",
+        "audioText": "Ted is in the bedroom."
+      },
+      {
+        "prompt": "Выбери подпись «Это ванная».",
+        "answer": "This is the bathroom.",
+        "options": [
+          "This is the bathroom.",
+          "This is the kitchen.",
+          "This is the bedroom."
+        ],
+        "hint": "Bath — «ванна». Ищи комнату с этим словом внутри.",
+        "explanation": "Bathroom — «ванная комната». This is the bathroom — «Это ванная»."
+      }
+    ]
+  },
+  {
+    "id": "english-11",
+    "subject": "english",
+    "title": "Как настроение?",
+    "rule": "Happy — радостный, sad — грустный, tired — уставший. I am… говорит о том, как я себя чувствую.",
+    "story": "У каждого героя сегодня своё настроение.",
+    "questions": [
+      {
+        "prompt": "Как себя чувствует герой? I am tired.",
+        "answer": "Он устал",
+        "options": [
+          "Он грустит",
+          "Он устал",
+          "Он рад"
+        ],
+        "hint": "Нужное слово стоит после I am. Похожее ощущение бывает после долгой прогулки.",
+        "explanation": "Tired значит «уставший», поэтому I am tired — «Я устал».",
+        "audioText": "I am tired."
+      },
+      {
+        "prompt": "Как сказать «Я рад» или «Я рада»?",
+        "answer": "I am happy.",
+        "options": [
+          "I am happy.",
+          "I am sad.",
+          "I am tired."
+        ],
+        "hint": "Выбери слово для приятного настроения.",
+        "explanation": "Happy — «радостный» или «счастливый». I am happy подходит и мальчику, и девочке."
+      },
+      {
+        "prompt": "Послушай или прочитай: How are you? О чём тебя спрашивают?",
+        "answer": "Как у тебя дела?",
+        "options": [
+          "Сколько тебе лет?",
+          "Как тебя зовут?",
+          "Как у тебя дела?"
+        ],
+        "hint": "Это короткий вопрос, который часто задают после приветствия.",
+        "explanation": "How are you? значит «Как у тебя дела?» Можно ответить I am fine — «У меня всё хорошо».",
+        "audioText": "How are you?"
+      }
+    ]
+  },
+  {
+    "id": "english-12",
+    "subject": "english",
+    "title": "Календарь команды",
+    "rule": "Monday — понедельник, Friday — пятница, Sunday — воскресенье. Today — сегодня.",
+    "story": "Каждая команда отметила свой день на календаре экспедиций.",
+    "questions": [
+      {
+        "prompt": "Какой день назван? Today is Friday.",
+        "answer": "Пятница",
+        "options": [
+          "Пятница",
+          "Воскресенье",
+          "Понедельник"
+        ],
+        "hint": "Today — «сегодня». Название дня произносится после is.",
+        "explanation": "Friday — «пятница», поэтому Today is Friday значит «Сегодня пятница».",
+        "audioText": "Today is Friday."
+      },
+      {
+        "prompt": "Как сказать «Сегодня воскресенье»?",
+        "answer": "Today is Sunday.",
+        "options": [
+          "Today is Monday.",
+          "Today is Friday.",
+          "Today is Sunday."
+        ],
+        "hint": "Ищи день со словом sun — «солнце».",
+        "explanation": "Sunday — это «воскресенье». Today is… вводит день недели."
+      },
+      {
+        "prompt": "На карточке написано Monday. Какой это день?",
+        "answer": "Понедельник",
+        "options": [
+          "Воскресенье",
+          "Понедельник",
+          "Пятница"
+        ],
+        "hint": "Сопоставь начало Mon- с названием из правила.",
+        "explanation": "Monday — «понедельник». В русском школьном календаре это начало недели."
+      }
+    ]
+  },
+  {
+    "id": "english-13",
+    "subject": "english",
+    "title": "Утро, день, вечер",
+    "rule": "In the morning — утром, in the afternoon — днём после полудня, in the evening — вечером.",
+    "story": "Составь простой распорядок жителя острова.",
+    "questions": [
+      {
+        "prompt": "Когда Ли читает? I read in the evening.",
+        "answer": "Вечером",
+        "options": [
+          "Утром",
+          "Днём",
+          "Вечером"
+        ],
+        "hint": "I read — «я читаю». Слушай часть предложения после in the.",
+        "explanation": "In the evening означает «вечером»: Ли читает вечером.",
+        "audioText": "I read in the evening."
+      },
+      {
+        "prompt": "Как сказать «Я играю днём»?",
+        "answer": "I play in the afternoon.",
+        "options": [
+          "I play in the evening.",
+          "I play in the afternoon.",
+          "I play in the morning."
+        ],
+        "hint": "У всех одинаковое начало I play. Сравни время в конце.",
+        "explanation": "In the afternoon означает «днём после полудня»."
+      },
+      {
+        "prompt": "Какое приветствие звучит утром?",
+        "answer": "Good morning!",
+        "options": [
+          "Good morning!",
+          "Good evening!",
+          "Good night!"
+        ],
+        "hint": "Подумай, какое слово обозначает первую часть дня.",
+        "explanation": "Morning — «утро». Good morning! — «Доброе утро!»",
+        "audioText": "Good morning!"
+      }
+    ]
+  },
+  {
+    "id": "english-14",
+    "subject": "english",
+    "title": "Море на карте",
+    "rule": "Sea — море, tree — дерево, boat — лодка. I see… — «Я вижу…».",
+    "story": "Капитан смотрит в подзорную трубу и рассказывает, что заметил.",
+    "questions": [
+      {
+        "prompt": "Что видит капитан? I see a boat.",
+        "answer": "Лодку",
+        "options": [
+          "Дом",
+          "Лодку",
+          "Дерево"
+        ],
+        "hint": "Последнее слово называет то, на чём можно плыть.",
+        "explanation": "Boat — «лодка», а I see — «я вижу».",
+        "audioText": "I see a boat."
+      },
+      {
+        "prompt": "В реплике I see a tree какое слово значит «дерево»?",
+        "answer": "tree",
+        "options": [
+          "tree",
+          "see",
+          "I"
+        ],
+        "hint": "Вспомни, какое слово называет предмет, а какое действие.",
+        "explanation": "Tree — «дерево», see — «вижу», I — «я».",
+        "audioText": "I see a tree."
+      },
+      {
+        "prompt": "Как сказать «Я вижу море»?",
+        "answer": "I see the sea.",
+        "options": [
+          "I see a tree.",
+          "I see a boat.",
+          "I see the sea."
+        ],
+        "hint": "Похожие по звучанию see и sea означают разное: действие и то, что видят.",
+        "explanation": "See — «вижу», sea — «море». I see the sea — «Я вижу море»."
+      }
+    ]
+  },
+  {
+    "id": "english-15",
+    "subject": "english",
+    "title": "Радио маяка",
+    "rule": "В коротком сообщении лови главные слова. Необязательно переводить каждое слово по отдельности.",
+    "story": "Перед высадкой услышишь три короткие реплики. Догадайся, что передал маяк.",
+    "questions": [
+      {
+        "prompt": "Какое животное упомянули? Послушай. Можно прочитать: I see a dog.",
+        "answer": "Собака",
+        "options": [
+          "Собака",
+          "Кошка",
+          "Птица"
+        ],
+        "hint": "Ищи название животного в конце реплики.",
+        "explanation": "Dog — «собака». I see a dog — «Я вижу собаку».",
+        "audioText": "I see a dog."
+      },
+      {
+        "prompt": "Где предмет, о котором говорит маяк? Послушай или прочитай: The bag is under the table.",
+        "answer": "Под столом",
+        "options": [
+          "На столе",
+          "В комнате",
+          "Под столом"
+        ],
+        "hint": "Table — «стол». Слово прямо перед the table отвечает на вопрос «где?».",
+        "explanation": "Under the table значит «под столом». Маяк сказал, что сумка под столом.",
+        "audioText": "The bag is under the table."
+      },
+      {
+        "prompt": "Какими словами вежливо поблагодарить за помощь?",
+        "answer": "Thank you!",
+        "options": [
+          "Good night!",
+          "Thank you!",
+          "Hello!"
+        ],
+        "hint": "Нужна благодарность, а не приветствие или пожелание на ночь.",
+        "explanation": "Thank you! — «Спасибо!» Так можно ответить после помощи."
+      }
+    ]
+  }
+]

@@ -1,0 +1,88 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const dir=process.env.ISLANDS_PREVIEW_BUILD;
+if(!dir)throw Error('Set ISLANDS_PREVIEW_BUILD to the output of preview/build.py');
+const files=['content','olympiads','extra-content','learning','ui','app'];
+function boot(){
+ const raw=new Map(),disposed=new Map(),empty=()=>({textContent:'',innerHTML:'',hidden:false,setAttribute(){},addEventListener(){},replaceChildren(){},showModal(){this.open=true;},focus(){},classList:{add(){},remove(){},toggle(){}}});
+ const node=(sel)=>{if(!disposed.has(sel))disposed.set(sel,empty());return disposed.get(sel);};
+ const context=vm.createContext({window:{scrollTo(){},addEventListener(){},islandsAppearance:{profile:()=>({surname:'',schoolName:'',hobbies:'',photo:''}),theme:()=> 'system'}},document:{querySelector:node,querySelectorAll:()=>[],getElementById:id=>node('#'+id),addEventListener(){}},
+  localStorage:{getItem:k=>raw.get(k)??null,setItem(k,v){raw.set(k,v);}},location:{hash:'#home',protocol:'https:'},confirm:()=>true,addEventListener(){},
+  setTimeout:()=>0,clearTimeout(){},URL,console});
+ const evalJs=s=>vm.runInContext(s,context);
+ for(const f of files)evalJs(fs.readFileSync(join(dir,f+'.js'),'utf8'));
+ return {raw,evalJs,node};
+}
+const plain=x=>JSON.parse(JSON.stringify(x));
+test('15 distinct lessons per subject, 1 expedition, 10 daily cards; every authored answer is reachable',()=>{
+ const e=boot().evalJs;
+ const lessons=plain(e('LESSONS'));
+ assert.equal(lessons.length,101);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,101);
+ for(const key of ['math','russian','reading','world','english','olympiad'])assert.equal(lessons.filter(l=>l.subject===key).length,15,key);
+ for(const key of ['warmup','explorer','challenge'])assert.equal(lessons.filter(l=>l.olympiadLevel===key).length,5,key);
+ for(const l of lessons)for(const [i,q] of l.questions.entries()){
+  const label=l.id+':'+(i+1);
+  assert(q.prompt&&q.explanation&&q.answer,label);
+  assert.equal(q.options.filter(a=>a===q.answer).length,1,label);
+  assert.equal(q.options.length,new Set(q.options).size,label);
+ }
+ assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),425);
+});
+test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
+ const app=boot(),e=app.evalJs;
+ const lessons=plain(e("LESSONS.filter(l=>l.subject!=='daily').map(l=>[l.id,l.questions.length])"));
+ for(const [id,n] of lessons){
+  const key=JSON.stringify(id);e('start('+key+')');
+  for(let i=0;i<n;i++){
+   const initial=e("quiz(state.active.id)");
+   assert.match(initial,/id="preview-question-hint"/,id); assert(!initial.includes('<strong>Почему:</strong>'),id);
+   e("answer(LESSONS.find(x=>x.id===state.active.id).questions[state.active.index].options.indexOf(LESSONS.find(x=>x.id===state.active.id).questions[state.active.index].answer));");
+   assert.match(e("quiz(state.active.id)"),/Верно! Отличная работа/,id);
+   assert.match(e("quiz(state.active.id)"),/<strong>Почему:<\/strong>/,id);e('next()');
+  }
+  assert.equal(e('lastResult.score'),n,id);assert.match(e('result()'),/Отлично!/,id);
+  e('start('+key+')');
+  for(let i=0;i<n;i++){e('answer(-1,"__wrong__")');assert.match(e('quiz(state.active.id)'),/На будущее/,id);e('next()');}
+  assert.equal(e('lastResult.score'),0,id);assert.match(e('result()'),/Разобрать ответы/,id);
+  assert.equal(e('state.completed['+key+'].best'),n,id);
+ }
+ assert(app.raw.has('islands-preview-study-v1'));
+ assert(![...app.raw.keys()].some(x=>x.startsWith('islands-child-')));
+});
+test('daily compass persists two different subjects and refuses a third or undealt card',()=>{
+ const app=boot(),e=app.evalJs;
+ const ids=plain(e('previewDailySet(today())'));
+ assert.notEqual(e('DAILY.find(x=>x.id==='+JSON.stringify(ids[0])+').kind'),e('DAILY.find(x=>x.id==='+JSON.stringify(ids[1])+').kind'));
+ e('start('+JSON.stringify(ids[0])+')');assert.equal(e('state.active'),null);
+ e('previewSpin();previewSpin();previewSpin()');
+ assert.equal(e('previewDrawn(previewMeta(),today())'),2);
+ assert.equal(e('previewDrawn(previewMeta(),"2040-01-02")'),0);
+ for(const id of ids){
+  e('start('+JSON.stringify(id)+');answer(0,DAILY.find(q=>q.id==='+JSON.stringify(id)+').questions[0].answer);next()');
+  assert.equal(e('lastResult.score'),1);
+ }
+ assert.equal(e('done()'),0);
+});
+test('profile stack is contiguous and an expedition reward is only redeemable once',()=>{
+ const app=boot(),e=app.evalJs;
+ assert.equal(e('previewRewardStatus({},3)'),'locked');
+ e('previewChestOpen()');assert.equal(e('Boolean(previewMeta().rewardOpened)'),false);
+ e('state.completed[EXPEDITION.id]={best:4};previewStore({reward:1});previewChestOpen();');
+ assert.equal(e('previewRewardStatus(previewMeta(),4)'),'opened');
+ assert.match(app.node('#reward-content').innerHTML,/Выбрать сказку на вечер/);
+ e('previewAcceptReward();previewAcceptReward();');assert.equal(e('previewRewardStatus(previewMeta(),4)'),'redeemed');
+ const html=e('learnerProfile()');
+ assert(html.indexOf('profile-stack')<html.indexOf('learner-card'));
+ assert(html.indexOf('learner-card')<html.indexOf('Оформление'));assert(html.indexOf('Оформление')<html.lastIndexOf('Вход на другом устройстве'));
+});
+test('published preview uses only preview assets and has no registration or production sync code',()=>{
+ const page=fs.readFileSync(join(dir,'index.html'),'utf8');
+ assert.match(page,/noindex, nofollow/);
+ assert.doesNotMatch(page,/family-ui\.js|\/child|child-enroll|rel="manifest"/);
+ for(const file of page.matchAll(/(?:src|href)="(\/[^"]+)"/g))assert(file[1].startsWith('/preview/'),file[1]);
+});

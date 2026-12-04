@@ -1,0 +1,82 @@
+from pathlib import Path
+import json,sys
+root=Path(__file__).resolve().parents[1]
+out=Path(sys.argv[1])
+out.mkdir(parents=True,exist_ok=True)
+def load(name): return (root/name).read_text()
+def put(name,content): (out/name).write_text(content)
+def change(s, old,new):
+ if s.count(old)!=1:
+  raise ValueError(f"Preview patch does not match the production source: {old[:80]}")
+ return s.replace(old,new,1)
+base=load('cloud/study.html')
+start=base.index('<div id="study-launch"')
+end=base.index('<div class="shell"',start)
+base=base[:start]+base[end:]
+base=base.replace('<div class="workspace"><header>', '<div class="workspace"><div class="preview-ribbon">Тестовая версия · отдельно от семейного прогресса</div><header>')
+base=base.replace(' id="game-shell" inert',' id="game-shell"')
+start=base.index('<details class="panel credentials-card">')
+end=base.index('</details>',start)+len('</details>')
+base=base[:start]+base[end:]
+base=base.replace('<link rel="manifest" href="/manifest.webmanifest">','')
+base=base.replace('href="icon.svg"','href="/preview/icon.svg"').replace('/style.css?v=8','/preview/style.css').replace('/appearance.js?v=8','/preview/appearance.js')
+base=base.replace('<title>Острова знаний</title>','<title>Острова знаний · тестовая версия</title><meta name="robots" content="noindex, nofollow">')
+start=base.index('<script src="content.js">')
+base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
+put('index.html',base)
+put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
+put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
+for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
+for a in ('learning.js','ui.js'): put(a,load('preview/'+a))
+data=[]
+for a in sorted((root/'preview/content').glob('*.json')):
+ for l in json.loads(a.read_text()):
+  if l['subject']=='olympiad': l['olympiadLevel']=l['level']
+  data.append(l)
+put('extra-content.js','LESSONS.push(...'+json.dumps(data,ensure_ascii=False,separators=(',',':'))+');\n')
+s=load('app.js')
+s=change(s,s.splitlines()[1],"const KEY='islands-preview-study-v1';")
+s=change(s,'const done=()=>Object.keys(state.completed).length;', "const done=()=>Object.keys(state.completed).filter(id=>!id.startsWith('daily-')&&!id.startsWith('expedition-')).length;")
+s=change(s,"const unlocked=()=>Math.min(PETS.length,Math.floor(done()/3));","const unlocked=()=>Math.min(PETS.length,Math.floor(done()/3));")
+s=change(s,"if(state.active?.id!==id)state.active", "if(l.subject==='daily'&&!previewAllowedDaily(id,today(),previewMeta())){toast('Задание ещё не выпало в компасе.');return;}if(state.active?.id!==id)state.active")
+s=change(s,'</section><div class="section-title"><h2>Твои острова знаний', '</section>${previewHomeCards()}<div class="section-title"><h2>Твои острова знаний')
+s=s.replace('href="#subject/${l.subject}"', 'href="${previewRouteFor(l)}"')
+s=change(s,'<h2>${esc(q.prompt)}</h2>${l.subject', '<h2>${esc(q.prompt)}</h2>${previewTimes(q,l)}<div id="preview-question-hint" class="preview-hint" hidden><b>С чего начать:</b> ${esc(previewClue(l,q))}</div>${l.subject')
+s=change(s,"${esc(q.explanation)}`:' requirement'", "${esc(q.explanation)}`:' requirement'") if False else s
+s=change(s,"${esc(q.explanation)}`:'')", "${esc(q.explanation)}`:'')") if False else s
+s=change(s,"🌱'}</b><br>${esc(q.explanation)}","🌱'}</b><p><strong>Почему:</strong> ${esc(q.explanation)}</p>${a.choice===q.answer?'':'<p><strong>На будущее:</strong> '+esc(previewClue(l,q))+'</p>'}")
+s=change(s,'<span class="tiny">Выбери один ответ</span>',"""<span class="tiny">${documentlessHintInstruction(l,q,a)}</span>""")
+s=change(s,'function quiz(id){',r"""function documentlessHintInstruction(l,q,a){return l.subject==='math'&&a.index%2===0&&/^\d+$/.test(q.answer)?'Впиши число':'Выбери один ответ';}
+function quiz(id){""")
+s=change(s,'first:!old};state.active=null','first:!old,wrong:[...a.wrong]};state.active=null')
+a=s.index('function result(){');b=s.index('function pets()',a)
+s=s[:a]+'''function result(){
+ if(!lastResult)return home();
+ const r=lastResult,l=LESSONS.find(x=>x.id===r.id),label=previewResult(r.score,r.total);
+ const isExp=l.subject==='expedition',isDaily=l.subject==='daily';
+ return `<div class="result"><div class="result-icon" aria-hidden="true">${label.min?'🏆':'🌱'}</div><h1>${label.title}</h1>
+ <p>Правильных ответов: <b>${r.score} из ${r.total}</b>.</p>
+ <p>${label.min?(isExp?'Ты справилась с заданием маяка.':'Ты справилась. Позже попробуй похожую задачу без подсказки.'):'Ниже разберём, с чего лучше начать. Можно попробовать снова.'}</p>
+ ${previewOutcome(r,l)}${isExp?previewChestPanel():''}
+ <div><a href="${isDaily?'#compass':isExp?'#expedition':'#home'}" class="primary">${isDaily?'К компасу':isExp?'К маяку':'На острова'}</a>
+ <button class="secondary" data-start="${r.id}">Попробовать ещё раз</button></div></div>`;
+}
+'''+s[b:]
+s=change(s,'${profilePanel()}`;','''<div class="profile-stack">${profilePanel()}<details class="panel credentials-card"><summary><span class="credential-icon" aria-hidden="true">⇄</span><span><strong>Вход на другом устройстве</strong><small>В тестовой версии вход отключён</small></span><span class="credential-arrow" aria-hidden="true">⌄</span></summary><p>Эта версия не записывает результаты в семейный аккаунт. Можно проверять уроки, не меняя прогресс ребёнка.</p></details></div>`;''')
+s=change(s,'${studyPanel()}<section', '${previewFamilyPanel()}${studyPanel()}<section') if False else s
+s=change(s,'${studyPanel()}${window.islandsAppearance','${previewFamilyPanel()}${studyPanel()}${window.islandsAppearance')
+s=change(s,"page==='parent'?parent():page==='profile'", "page==='parent'?parent():page==='lab'?previewLab():page==='expedition'?previewExpedition():page==='compass'?previewDailyPage():page==='profile'")
+i=s.index("case 'hint':")
+j=s.index("case 'hatch':",i)
+s=s[:i]+"""case 'hint':previewHint();break;case 'preview-audio':previewSpeak();break;case 'preview-chest':previewChestOpen();break;case 'preview-redeem':previewAcceptReward();break;case 'preview-spin':previewSpin();break;"""+s[j:]
+s=change(s,"document.addEventListener('submit',e=>{if(e.target.id==='number-answer')","""document.addEventListener('submit',e=>{if(e.target.id==='preview-reward-form'){e.preventDefault();const m=previewMeta(),v=e.target.elements.reward.value;if(v==='')delete m.reward;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);if(previewStore(m)){render(false);toast('Награда выбрана.');}return;}if(e.target.id==='number-answer')""")
+s=change(s,"if(!window.islandsPilotChildId&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineStatus()).catch(()=>{});","")
+i=s.index('async function offlineStatus()');j=s.index("document.addEventListener('click'",i)
+s=s[:i]+"""async function offlineStatus(){const el=document.querySelector('#offline-status');if(el)el.textContent='Результаты теста сохраняются только в этом браузере. Открой тест по ссылке, чтобы загрузить задания.';}
+"""+s[j:]
+s=s.replace("function recommendation(){","function coreLessons(){return LESSONS.filter(l=>l.subject!=='daily'&&l.subject!=='expedition');}\nfunction recommendation(){")
+a=s.index("function recommendation()");b=s.index("function home()",a)
+v=s[a:b].replace("const weak=LESSONS.find","const weak=coreLessons().find").replace("||LESSONS.find(l=>!state","||coreLessons().find(l=>!state").replace("LESSONS[dayCount%LESSONS.length]","coreLessons()[dayCount%coreLessons().length]")
+s=s[:a]+v+s[b:]
+s=s.replace("done()===LESSONS.length","done()===coreLessons().length").replace("daily=(state.days[today()]||[]).length","daily=(state.days[today()]||[]).filter(id=>!id.startsWith('daily-')&&!id.startsWith('expedition-')).length")
+put('app.js',s)

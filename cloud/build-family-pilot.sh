@@ -21,6 +21,7 @@ for n in (192,512):
  im.save(out/f"icon-{n}.png")
 PY
 python3 "$root/cloud/launch-art.py" "$release/public"
+if [[ -f "$root/preview/build.py" ]]; then python3 "$root/preview/build.py" "$release/public/preview"; fi
 out="${1:-$PWD/ostrova-android-pilot.zip}"
 [[ "$out" = /* ]] || out="$PWD/$out"
 (cd "$release"; zip -q -r "$out" .)

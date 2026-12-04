@@ -15,6 +15,11 @@ const files=new Map([['/appearance.js','text/javascript'],['/app.js','text/javas
 const file=name=>fs.readFileSync(path.join(__dirname,'public',name),'utf8');
 const pic=name=>fs.readFileSync(path.join(__dirname,'public',name));
 const body=(statusCode,text,type='text/html')=>({statusCode,headers:{...security,'Content-Type':type+'; charset=utf-8'},body:text});
+const previewBody=(type,text)=>{
+ const response=body(200,text,type);
+ response.headers['Content-Security-Policy']=security['Content-Security-Policy']+"; connect-src 'none'";
+ return response;
+};
 const html=(title,mode,content)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Острова знаний</title><link rel="stylesheet" href="/style.css?v=8"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#7151cc"><script src="/appearance.js?v=8"></script></head><body data-family-page="${mode}"><main class="panel"><h1${mode==='child'?' id="child-heading" class="island-launch"':''}>${mode==='child'?'<span class="launch-scene" aria-hidden="true"><i></i><i></i><i></i><span class="launch-island">🏝️</span></span><span id="child-heading-text">Открываем игру…</span>':title}</h1>${content}<p id="family-status" role="status"></p></main><script defer src="/family-ui.js?v=8"></script></body></html>`;
 const parent=`<nav><a href="/">На главную</a></nav><p>Войдите как взрослый и создайте учебный профиль.</p><p id="parent-signin"><a class="primary" href="/auth/start/google">Войти через Google</a></p><section id="parent-controls" hidden><h2>Профили детей</h2><form id="add-child"><label>Псевдоним <input name="alias" maxlength="24" required></label> <button type="submit">Добавить</button></form><ul id="children"></ul><input id="child-link" aria-label="Одноразовая ссылка ребёнка" readonly hidden></section>`;
 let apiPromise;
@@ -36,6 +41,10 @@ exports.handler=async event=>{
   const method=event.httpMethod??event.requestContext?.http?.method;
   const route=new URL(event.url??event.path??'/', 'https://placeholder.invalid').pathname;
   if(method==='GET'){
+   if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
+   if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
+   if(route==='/preview/style.css')return previewBody('text/css',file('preview/style.css'));
+   if(route==='/preview/icon.svg')return previewBody('image/svg+xml',file('preview/icon.svg'));
    if(route==='/')return body(200,html('Семейная версия','home','<p>Тестовый доступ по приглашению.</p><p><a class="primary" href="/family">Вход для родителя</a> <a class="secondary" href="/child">Вход для ребёнка</a></p>'));
    if(route==='/family')return body(200,html('Вход для родителя','parent',process.env.GOOGLE_CLIENT_ID?parent:'<p>Вход через Google в семейном тесте пока отключён. Детский профиль открывается по приглашению.</p><a href="/child">Вход для ребёнка</a>'));
    if(route==='/child'||route==='/study')return body(200,file('study.html'));

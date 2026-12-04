@@ -1,0 +1,21 @@
+.preview-ribbon { background: #e9e0ff; color: #36265a; text-align: center; padding: 9px 14px; font-weight: 750; font-size: 14px; }
+html[data-theme="night"] .preview-ribbon { color: #faefff; background: #49335f; }
+.profile-stack { display: grid; gap: 18px; max-width: 820px; }
+.profile-stack > .panel { margin: 0; max-width: none; width: 100%; }
+.profile-stack .credentials-card { margin: 0; }
+.profile-stack .credentials-card p { margin-bottom: 0; }
+.preview-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 16px 0 26px; }
+.preview-features .panel { margin: 0; padding: 15px; display: grid; gap: 5px; }
+.preview-features .panel:hover { border-color: #a286da; }
+.preview-features .panel span { color: var(--muted); font-size: 14px; }
+.preview-hint { border: 1px solid var(--border); border-radius: 14px; margin: 10px 0; padding: 13px; color: inherit; background: var(--control-surface); }
+.preview-review { text-align: left; margin-bottom: 18px; }
+.preview-review article { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.preview-chest { text-align: center; background: var(--control-card); }
+.preview-chest-icon { font-size: 54px; }
+#preview-reward-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+#preview-reward-form label { display: grid; gap: 6px; max-width: 100%; }
+#preview-reward-form select { padding: 9px; border-radius: 10px; max-width: 100%; }
+.lesson-audio { margin-bottom: 14px; }
+.lesson-audio details { margin-top: 8px; }
+@media(max-width:630px) { .profile-stack { gap: 14px; }.preview-features { grid-template-columns: 1fr; }.preview-features .panel { padding: 13px; } }
