@@ -1,6 +1,7 @@
 'use strict';
 (async()=>{
  const page=document.body.dataset.familyPage;
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/pilot-sw.js').catch(()=>{});
  const root=document.querySelector('main');
  const status=document.getElementById('family-status');
  const help=message=>{if(status)status.textContent=message;};
