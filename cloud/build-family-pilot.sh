@@ -20,6 +20,7 @@ for n in (192,512):
  d.ellipse((round(n*.742),round(n*.22),round(n*.835),round(n*.313)),fill="#fbce58")
  im.save(out/f"icon-{n}.png")
 PY
+python3 "$root/cloud/launch-art.py" "$release/public"
 out="${1:-$PWD/ostrova-android-pilot.zip}"
 [[ "$out" = /* ]] || out="$PWD/$out"
 (cd "$release"; zip -q -r "$out" .)

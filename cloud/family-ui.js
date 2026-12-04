@@ -3,10 +3,9 @@
  const page=document.body.dataset.familyPage;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/pilot-sw.js').catch(()=>{});
  const root=document.querySelector('main');
- const minimum=page==='study'&&(()=>{try{const quick=Date.now()-Number(sessionStorage.getItem('islands-opened-from-child'))<8000;sessionStorage.removeItem('islands-opened-from-child');return quick;}catch{return false;}})()?0:page==='child'||page==='study'?(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?180:1150):0;
+ const minimum=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?180:1150;
  const started=Date.now();
  const showForMinimum=()=>new Promise(resolve=>setTimeout(resolve,Math.max(0,minimum-(Date.now()-started))));
- async function openStudy(){await showForMinimum();try{sessionStorage.setItem('islands-opened-from-child',String(Date.now()));}catch{}location.replace('/study');}
  const status=document.getElementById('family-status');
  const help=message=>{if(status)status.textContent=message;};
  async function api(path,body,timeout=12000){
@@ -42,65 +41,66 @@
   });
   try{await draw();}catch(e){if(e.status!==401)help('Сервис временно недоступен.');}
  }
- if(page==='child'){
-  const heading=(document.getElementById('child-heading-text')??document.getElementById('child-heading')),signIn=document.getElementById('child-sign-in');
-  const loginForm=document.getElementById('child-login'),retry=document.getElementById('child-retry');
-  function reveal(message=''){
-   heading.textContent='Вход для ребёнка';
-   document.body.dataset.childReady='true';
-   signIn.hidden=false;retry.hidden=true;help(message);
-  }
-  function available(){
-   heading.textContent='Не удалось открыть игру';
-   document.body.dataset.childReady='true';
-   retry.hidden=false;help('Проверь интернет и попробуй снова.');
-  }
-  async function checkSession(inviteProblem=''){
-   heading.textContent='Открываем игру…';
-   delete document.body.dataset.childReady;
-   retry.hidden=true;signIn.hidden=true;help('');
-   try{await api('/api/child/session');await openStudy();}
-   catch(e){if(e.status===401){await showForMinimum();reveal(inviteProblem);}else available();}
-  }
-  retry.addEventListener('click',()=>checkSession());
-  loginForm.addEventListener('submit',async e=>{
-   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
-   if(!f.elements.login.value.trim()||!f.elements.password.value){help('Введи логин или почту и пароль.');return;}
-   b.disabled=true;help('Входим…');
-   try{await api('/api/child/login',{login:f.elements.login.value,password:f.elements.password.value},22000);f.reset();await openStudy();}
-   catch(err){help(err.status===429?'Слишком много попыток. Попробуй через 15 минут.':err.status===503?'Сервис временно недоступен.':'Проверь логин и пароль.');}
-   finally{b.disabled=false;}
-  });
-  const invite=new URLSearchParams(location.hash.slice(1)).get('invite');
-  if(invite){
-   history.replaceState(null,'','/child');
-   help('Подключаем профиль…');
-   try{await api('/api/child/enter',{invite});await openStudy();return;}
-   catch(e){if(e.status===404||e.status===400)await checkSession('Ссылка недействительна, уже использована или истекла. Войди с паролем или попроси новое приглашение.');else available();}
-   return;
-  }
-  await checkSession();
- }
  if(page==='study'){
   const launch=document.getElementById('study-launch'),shell=document.getElementById('game-shell');
+  const launchText=document.getElementById('study-launch-text'),hint=document.getElementById('launch-message');
+  const retry=document.getElementById('study-retry'),signIn=document.getElementById('child-sign-in');
+  const form=document.getElementById('child-login');
+  if(!launch||!hint||!form)return;
+  function message(text){hint.textContent=text;}
   function loadingError(){
-   if(!launch){if(root)root.textContent='Не удалось открыть игру. Обнови страницу.';return;}
-   document.getElementById('study-launch-text').textContent='Не удалось открыть игру';
-   document.getElementById('study-retry').hidden=false;
-   launch.classList.add('launch-error');
+   launchText.textContent='Не удалось открыть игру';
+   signIn.hidden=true;retry.hidden=false;launch.classList.add('launch-error');
+   message('Проверь интернет и попробуй снова.');
   }
-  try{
-   const {childId}=await api('/api/child/session');
-   if(!/^[a-f0-9-]{36}$/.test(childId))throw Error('bad profile');
-   window.islandsPilotChildId=childId;
-  }catch(e){if(e.status===401)location.replace('/child');else loadingError();return;}
+  function revealSignIn(text){
+   launchText.textContent='Вход для ребёнка';
+   launch.classList.add('launch-sign-in');
+   retry.hidden=true;signIn.hidden=false;message(text??'');
+  }
+  function loading(){
+   launchText.textContent='Открываем игру…';
+   launch.classList.remove('launch-error','launch-sign-in');
+   signIn.hidden=true;retry.hidden=true;message('');
+  }
+  let invite=new URLSearchParams(location.hash.slice(1)).get('invite'),ready=false;
+  let inviteProblem='';
+  if(invite)history.replaceState(null,'',location.pathname);
+  async function start(){
+   loading();
+   try{
+    if(invite){
+     try{await api('/api/child/enter',{invite});}
+     catch(e){if(e.status!==404&&e.status!==400)throw e;inviteProblem='Ссылка уже использована или истекла. Войди с паролем или попроси новое приглашение.';}
+     invite=null;
+    }
+    const {childId}=await api('/api/child/session');
+    if(!/^[a-f0-9-]{36}$/.test(childId))throw Error('bad profile');
+    window.islandsPilotChildId=childId;
+    if(location.pathname==='/child')history.replaceState(null,'','/study'+location.hash);
+    if(!ready){ready=true;activateStudy();}
+    else location.reload();
+   }catch(e){
+    if(e.status===401){await showForMinimum();revealSignIn(inviteProblem);}
+    else loadingError();
+   }
+  }
+  retry.addEventListener('click',()=>start());
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
+   if(!f.elements.login.value.trim()||!f.elements.password.value){message('Введи логин или почту и пароль.');return;}
+   b.disabled=true;message('Входим…');
+   try{await api('/api/child/login',{login:f.elements.login.value,password:f.elements.password.value},22000);f.reset();inviteProblem='';await start();}
+   catch(err){message(err.status===429?'Слишком много попыток. Попробуй через 15 минут.':err.status===503?'Сервис временно недоступен.':'Проверь логин и пароль.');}
+   finally{b.disabled=false;}
+  });
+  function activateStudy(){
   const accountForm=document.getElementById('child-enroll'), logout=document.getElementById('child-logout');
   const accountStatus=document.getElementById('account-status');
-  try{
-   const {configured}=await api('/api/child/account');
-   accountForm.hidden=configured; logout.hidden=!configured;
+  api('/api/child/account').then(({configured})=>{
+   accountForm.hidden=configured;logout.hidden=!configured;
    if(configured)accountStatus.textContent='Для этого профиля настроен вход по логину и паролю.';
-  }catch{accountStatus.textContent='Не удалось проверить настройки входа.';}
+  }).catch(()=>{accountStatus.textContent='Не удалось проверить настройки входа.';});
   const accountFeedback=document.getElementById('account-feedback')??accountStatus;
   accountForm.addEventListener('submit',async e=>{
    e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
@@ -172,12 +172,14 @@
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src='/app.js?v=7';
+  const script=document.createElement('script');script.src='/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;
   };
   script.onerror=loadingError;document.head.append(script);
+  }
+  await start();
  }
 })();
 
