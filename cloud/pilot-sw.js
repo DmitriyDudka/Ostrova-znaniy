@@ -1,0 +1,18 @@
+'use strict';
+const cacheName='ostrova-pilot-assets-v1';
+const allowed=new Set(['/app.js','/family-ui.js','/content.js','/olympiads.js','/style.css','/icon.svg','/icon-192.png','/icon-512.png']);
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const name of await caches.keys())if(name.startsWith('ostrova-pilot-assets-')&&name!==cacheName)await caches.delete(name);
+ await self.clients.claim();
+})()));
+// Never cache cookies, invitations, sign-in callbacks, or personal progress.
+self.addEventListener('fetch',event=>{
+ const req=event.request,u=new URL(req.url);
+ if(req.method!=='GET'||u.origin!==self.location.origin||u.search||!allowed.has(u.pathname))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName);
+  try{const r=await fetch(req,{cache:'no-cache'});if(r.ok)await cache.put(req,r.clone());return r;}
+  catch(e){return await cache.match(req)??Response.error();}
+ })());
+});
