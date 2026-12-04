@@ -3,3 +3,46 @@
 main:focus{outline:none}.subject h3{font-size:18px}.subject p{font-size:14px}.sidecard p{font-size:14px}.sidebar-note b{font-size:16px}@media(max-width:650px){.subject h3{font-size:16px}.subject p{font-size:14px;min-height:63px}.subject-count{font-size:11px}.subject-bottom{font-size:11px}.sidecard p{font-size:14px}.hero-art{right:-55px;opacity:.3}.hero-copy{background:linear-gradient(90deg,#eee8fb 10%,#eee8fbdb 60%,transparent)}nav a span{font-size:11px}.tiny{font-size:13px}}
 
 .level-picker{margin:20px 0 27px;padding:22px;background:#fff;border:1px solid var(--border);border-radius:21px}.level-picker>p{margin:6px 0 16px;color:var(--muted);font-size:14px}.level-options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.level-button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;background:#faf9fd;border:2px solid #e8e8f1;border-radius:16px;padding:15px;color:#38344d}.level-button>span{font-size:27px}.level-button b{font-size:16px}.level-button small{font-size:12px;line-height:1.5;color:var(--muted)}.level-button.selected{border-color:#8a6bd0;background:#f4efff}.level-picker .olympiad-note{margin:14px 0 0;font-size:12px}.subject[style*="#d27a25"]{background:linear-gradient(145deg,#fff,#fff8ef)}@media(max-width:650px){.level-options{grid-template-columns:1fr}.level-button{display:grid;grid-template-columns:36px 1fr;align-items:center}.level-button small{grid-column:2}.level-picker{padding:17px}}
+
+/* The fixed navigation scrolls independently when a short screen clips its content. */
+@media (min-width: 651px), (orientation: landscape) and (min-width: 480px) and (max-height: 540px) {
+  .sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y pinch-zoom;
+    scroll-padding-block: 12px;
+  }
+  .sidebar > * { flex-shrink: 0; }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 540px) {
+  .shell { --landscape-menu: clamp(136px, 24vw, 205px); }
+  .sidebar {
+    inset: 0 auto 0 0;
+    display: flex;
+    width: var(--landscape-menu);
+    z-index: 10;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+    padding: 14px 10px calc(14px + env(safe-area-inset-bottom))
+      calc(10px + env(safe-area-inset-left));
+  }
+  .sidebar .brand { display: flex; font-size: 18px; gap: 8px; }
+  .sidebar .brand-icon { width: 32px; height: 34px; font-size: 22px; border-radius: 12px; flex: none; }
+  .sidebar .class-tag { display: block; margin: 16px 0 10px; }
+  .sidebar nav { display: grid; grid-template-columns: 1fr; gap: 3px; }
+  .sidebar nav a { min-height: 44px; flex-direction: row; gap: 7px; padding: 7px; font-size: 17px; }
+  .sidebar nav a span { font-size: 12px; }
+  .sidebar .sidebar-note, .sidebar .free-label { display: none; }
+  .workspace {
+    margin-left: var(--landscape-menu);
+    width: calc(100% - var(--landscape-menu));
+    min-width: 0;
+    padding-bottom: 0;
+  }
+}
+[data-family-page="child"] main.panel { width: min(36rem, calc(100% - 32px)); margin: 24px auto; }
+[data-family-page="child"] [hidden] { display: none !important; }
+.child-login { display: grid; gap: 10px; justify-items: start; }
+.child-login label { display: grid; width: 100%; gap: 4px; font-weight: 700; }
+.child-login input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d8d7e5; border-radius: 10px; }

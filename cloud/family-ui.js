@@ -6,7 +6,7 @@
  const status=document.getElementById('family-status');
  const help=message=>{if(status)status.textContent=message;};
  async function api(path,body){
-  const r=await fetch(path,{cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+  const r=await fetch(path,{cache:'no-store',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{}),...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
   if(!r.ok){const error=new Error('request failed');error.status=r.status;throw error;}
   return r.json();
  }
@@ -39,7 +39,23 @@
   try{await draw();}catch(e){if(e.status!==401)help('Сервис временно недоступен.');}
  }
  if(page==='child'){
-  const loginForm=document.getElementById('child-login');
+  const heading=document.getElementById('child-heading'),signIn=document.getElementById('child-sign-in');
+  const loginForm=document.getElementById('child-login'),retry=document.getElementById('child-retry');
+  function reveal(message=''){
+   heading.textContent='Вход для ребёнка';
+   signIn.hidden=false;retry.hidden=true;help(message);
+  }
+  function available(){
+   heading.textContent='Не удалось открыть игру';
+   retry.hidden=false;help('Проверь интернет и попробуй снова.');
+  }
+  async function checkSession(inviteProblem=''){
+   heading.textContent='Открываем игру…';
+   retry.hidden=true;signIn.hidden=true;help('');
+   try{await api('/api/child/session');location.replace('/study');}
+   catch(e){if(e.status===401)reveal(inviteProblem);else available();}
+  }
+  retry.addEventListener('click',()=>checkSession());
   loginForm.addEventListener('submit',async e=>{
    e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
    b.disabled=true;help('Входим…');
@@ -47,15 +63,15 @@
    catch(err){help(err.status===429?'Слишком много попыток. Попробуй через 15 минут.':err.status===503?'Сервис временно недоступен.':'Проверь логин и пароль.');}
    finally{b.disabled=false;}
   });
-  let invite=new URLSearchParams(location.hash.slice(1)).get('invite');
+  const invite=new URLSearchParams(location.hash.slice(1)).get('invite');
   if(invite){
    history.replaceState(null,'','/child');
    help('Подключаем профиль…');
    try{await api('/api/child/enter',{invite});location.replace('/study');return;}
-   catch{help('Ссылка недействительна, уже использована или истекла. Попросите родителя создать новую.');return;}
+   catch(e){if(e.status===404||e.status===400)await checkSession('Ссылка недействительна, уже использована или истекла. Войди с паролем или попроси новое приглашение.');else available();}
+   return;
   }
-  try{await api('/api/child/session');location.replace('/study');}
-  catch(e){if(e.status!==401)help('Не удалось проверить вход. Попробуй ещё раз.');}
+  await checkSession();
  }
  if(page==='study'){
   try{
