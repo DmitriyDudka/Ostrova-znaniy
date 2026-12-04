@@ -1,0 +1,1 @@
+{"name":"ostrova-family-pilot","version":"0.1.0","private":true,"dependencies":{"@ydbjs/core":"6.3.2","@ydbjs/query":"6.4.0","@ydbjs/auth":"6.3.2"}}

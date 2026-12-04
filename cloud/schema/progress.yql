@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS family_progress (family_id Utf8 NOT NULL, child_id Utf8 NOT NULL, app_id Utf8 NOT NULL, revision Uint64, progress JsonDocument, updated_at Timestamp, PRIMARY KEY (family_id, child_id, app_id));
