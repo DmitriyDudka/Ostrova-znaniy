@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+release="$(mktemp -d)"
+trap 'rm -rf "$release"' EXIT
+mkdir -p "$release/public"
+cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,package.json} "$release/"
+cp "$root"/{app.js,content.js,olympiads.js,style.css,icon.svg} "$release/public/"
+cp "$root"/cloud/{family-ui.js,study.html,manifest.webmanifest,pilot-sw.js} "$release/public/"
+python3 - "$release/public" <<'PY'
+from PIL import Image, ImageDraw
+from pathlib import Path
+import sys
+out=Path(sys.argv[1])
+for n in (192,512):
+ im=Image.new("RGB",(n,n),"#7151cc")
+ d=ImageDraw.Draw(im)
+ p=[(.50,.16),(.59,.39),(.84,.50),(.59,.60),(.50,.84),(.40,.60),(.16,.50),(.40,.39)]
+ d.polygon([(round(x*n),round(y*n)) for x,y in p],fill="#fff7ce")
+ d.ellipse((round(n*.742),round(n*.22),round(n*.835),round(n*.313)),fill="#fbce58")
+ im.save(out/f"icon-{n}.png")
+PY
+out="${1:-$PWD/ostrova-android-pilot.zip}"
+[[ "$out" = /* ]] || out="$PWD/$out"
+(cd "$release"; zip -q -r "$out" .)
