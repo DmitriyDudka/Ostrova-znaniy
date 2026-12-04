@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js"></script><script src="/family-ui.js?v=13"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=14"></script><script src="/family-ui.js?v=13"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')

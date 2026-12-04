@@ -2,8 +2,10 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createReminders,pushSubscription,scheduleTime}=require('../cloud/reminders.cjs');
 const kid={familyId:'fam',childId:'child'};
-const sub=suffix=>({endpoint:'https://fcm.googleapis.com/fcm/send/'+suffix,keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,2).toString('base64url')}});
+const sub=suffix=>({endpoint:'https://fcm.googleapis.com/wp/'+suffix,keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,2).toString('base64url')}});
 test('only Chrome push destinations and five-minute times are accepted',()=>{
+ assert.equal(pushSubscription({...sub('legacy'),endpoint:'https://fcm.googleapis.com/fcm/send/legacy'}).endpoint,'https://fcm.googleapis.com/fcm/send/legacy');
+ assert.equal(pushSubscription({...sub('modern'),endpoint:'https://fcm.googleapis.com/wp/modern'}).endpoint,'https://fcm.googleapis.com/wp/modern');
  assert.equal(scheduleTime('15:00'),900);assert.equal(scheduleTime('00:55'),55);
  for(const time of ['15:01','25:00','15:60'])assert.throws(()=>scheduleTime(time));
  for(const endpoint of ['https://fcm.googleapis.com.evil/fcm/send/a','http://127.0.0.1','https://fcm.googleapis.com/fcm/send/a?next=b'])assert.throws(()=>pushSubscription({...sub('abc'),endpoint}));

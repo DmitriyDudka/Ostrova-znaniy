@@ -1,8 +1,8 @@
 'use strict';
 (()=>{
  const pad=n=>String(n).padStart(2,'0');
- const options=(n,step=1)=>Array.from({length:n},(_,i)=>'<option>'+pad(i*step)+'</option>').join('');
- window.islandsRemindersPanel=()=>'<section class="panel study-reminders"><h2>Напоминания о занятиях</h2><p>Одно короткое уведомление в день на этом устройстве.</p><details id="study-reminders-controls"><summary>Настроить напоминание</summary><p>Время по Москве. По умолчанию каждый день в 15:00.</p><form id="study-reminders-form"><div class="form-row"><label>Часы <select name="hours">'+options(24)+'</select></label><label>Минуты <select name="minutes">'+options(12,5)+'</select></label></div><div class="form-row"><button type="submit" class="primary">Включить напоминания</button><button type="button" id="disable-study-reminders" class="secondary" hidden>Отключить</button></div></form><p id="study-reminder-status" role="status"></p></details></section>';
+ const options=(n,step=1,selected=0)=>Array.from({length:n},(_,i)=>'<option'+(i*step===selected?' selected':'')+'>'+pad(i*step)+'</option>').join('');
+ window.islandsRemindersPanel=()=>'<section class="panel study-reminders"><h2>Напоминания о занятиях</h2><p>Одно короткое уведомление в день на этом устройстве.</p><details id="study-reminders-controls"><summary>Настроить напоминание</summary><p>Время по Москве. По умолчанию каждый день в 15:00.</p><form id="study-reminders-form"><div class="form-row"><label>Часы <select name="hours">'+options(24,1,15)+'</select></label><label>Минуты <select name="minutes">'+options(12,5)+'</select></label></div><div class="form-row"><button type="submit" class="primary">Включить напоминания</button><button type="button" id="disable-study-reminders" class="secondary" hidden>Отключить</button></div></form><p id="study-reminder-status" role="status"></p></details></section>';
  const key=()=>document.querySelector('#study-reminders-form');
  const msg=text=>{const el=document.querySelector('#study-reminder-status');if(el)el.textContent=text;};
  const supported=()=>Boolean(window.isSecureContext&&'Notification'in window&&'PushManager'in window&&'serviceWorker'in navigator);
@@ -43,20 +43,26 @@
   e.preventDefault();if(!supported())return;
   const button=form.querySelector('[type=submit]');
   const time=form.elements.hours.value+':'+form.elements.minutes.value;
-  button.disabled=true;
+  button.disabled=true;let step='permission';
   try{
-   const permission=await Notification.requestPermission();
+   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
    if(permission!=='granted'){msg('Уведомления не разрешены. Включите их в настройках сайта в Chrome.');return;}
+   step='worker';
    const reg=await registration(),existing=await reg.pushManager.getSubscription();
+   step='key';
    const publicKey=existing?null:(await api('key')).publicKey;
    const bytes=publicKey?Uint8Array.from(atob(publicKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)):null;
+   step='chrome';
    const sub=existing??await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-   let state;
+   let state;step='save';
    try{state=await api('enable',{time,subscription:sub.toJSON()});}
    catch(error){if(!existing)await sub.unsubscribe().catch(()=>{});throw error;}
    update(form,state);
    msg(state.test==='accepted'?'Тест отправлен. Проверьте уведомления Android. Следующее напоминание завтра в '+time+' МСК.':state.test==='failed'?'Расписание сохранено, но тест не отправился. Нажмите «Сохранить время», чтобы попробовать снова.':'Время сохранено: '+time+' МСК.');
-  }catch(err){msg(err.status===409?'Напоминания уже включены на другом устройстве.':'Не удалось включить напоминания. Попробуйте ещё раз в Chrome на телефоне.');}
+  }catch(err){
+   const errors={permission:'Chrome не смог проверить разрешение на уведомления.',worker:'Игра ещё не подключилась к службе уведомлений. Закройте и откройте её снова.',key:'Не удалось получить ключ уведомлений от сервера игры.',chrome:'Разрешение есть, но Chrome не смог зарегистрировать этот телефон для уведомлений.',save:'Телефон зарегистрирован в Chrome, но сервер игры не сохранил напоминание.'};
+   msg(err.status===409?'Напоминания уже включены на другом устройстве.':err.status===401?'Войдите в профиль игры снова.':errors[step]);
+  }
   finally{button.disabled=false;}
  });
  document.addEventListener('click',async e=>{

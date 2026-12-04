@@ -5,7 +5,7 @@ const BUCKET='study-reminders';
 const from64=s=>typeof s==='string'&&/^[\w-]+$/.test(s)?Buffer.from(s,'base64url'):Buffer.alloc(0);
 function pushSubscription(input){
  const {endpoint,keys}=input??{};
- if(typeof endpoint!=='string'||endpoint.length>2048||!/^https:\/\/fcm\.googleapis\.com\/fcm\/send\/[\w:-]+$/.test(endpoint))throw Error('invalid Chrome push subscription');
+ if(typeof endpoint!=='string'||endpoint.length>2048||!/^https:\/\/fcm\.googleapis\.com\/(?:wp|fcm\/send)\/[\w:-]+$/.test(endpoint))throw Error('invalid Chrome push subscription');
  if(from64(keys?.p256dh).length!==65||from64(keys?.auth).length!==16)throw Error('invalid Chrome push keys');
  return {endpoint,keys:{p256dh:keys.p256dh,auth:keys.auth}};
 }
