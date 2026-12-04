@@ -155,7 +155,7 @@
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src='/app.js?v=5';
+  const script=document.createElement('script');script.src='/app.js?v=6';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

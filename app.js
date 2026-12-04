@@ -76,7 +76,10 @@ function profilePanel(){
  <div class="photo-settings"><label class="secondary">Добавить фото <input id="learner-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
  ${local.photo?'<button type="button" class="secondary" data-action="remove-learner-photo">Убрать фото</button>':''}</div>
  <p class="tiny">Фото, фамилия, школа и увлечения остаются на этом устройстве. Имя и учебная памятка доступны и после входа с другого устройства.</p></section>
- <section class="panel theme-panel"><h2>Оформление</h2><label>Тема <select id="theme-mode"><option value="system"${theme==='system'?' selected':''}>Как в телефоне</option><option value="day"${theme==='day'?' selected':''}>День</option><option value="night"${theme==='night'?' selected':''}>Ночь</option></select></label><p>«Как в телефоне» автоматически меняет тему вместе с системой.</p></section>`;
+ <section class="panel theme-panel"><h2>Оформление</h2>
+ <fieldset class="theme-switch"><legend>Тема игры</legend><div class="theme-options">
+ ${[['system','▣','Как в телефоне'],['day','☀','День'],['night','☾','Ночь']].map(([mode,icon,label])=>`<label class="theme-choice"><input type="radio" name="theme-mode" value="${mode}"${mode===theme?' checked':''}><span><i aria-hidden="true">${icon}</i>${label}</span></label>`).join('')}
+ </div></fieldset><p>«Как в телефоне» меняет оформление вместе с системой.</p></section>`;
 }
 function learnerProfile(){
  return `<a class="back" href="#home">‹ Мои острова</a><h1>Профиль ученика</h1><p class="subtitle">Имя, фото и оформление игры</p>${profilePanel()}`;
@@ -101,7 +104,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('submit',e=>{if(e.target.id==='number-answer'){e.preventDefault();const v=document.querySelector('#number-input').value.trim();if(/^\d+$/.test(v))answer(null,String(Number(v)));return}if(e.target.id!=='profile-form')return;e.preventDefault();const data=new FormData(e.target);if(window.islandsAppearance){try{window.islandsAppearance.saveProfile(Object.fromEntries(data));}catch{toast('Не удалось сохранить данные на этом устройстве.');return;}}state.name=String(data.get('name')).trim().slice(0,30)||'Исследовательница';state.school=String(data.get('school')).trim().slice(0,300);save();window.islandsProfileChanged?.({name:state.name,school:state.school});render(false);toast('Профиль сохранён')});
 document.addEventListener('change',async e=>{
  const input=e.target;
- if(input.id==='theme-mode'){const ok=window.islandsAppearance?.setTheme(input.value);toast(ok?'Тема изменена.':'Тема изменена, но не сохранена.');return;}
+ if(input.name==='theme-mode'&&input.checked){const ok=window.islandsAppearance?.setTheme(input.value);toast(ok?'Тема изменена.':'Тема изменена, но не сохранена.');return;}
  if(input.id==='learner-photo'){
   const file=input.files?.[0];if(!file)return;
   try{

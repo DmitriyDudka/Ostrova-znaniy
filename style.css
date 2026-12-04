@@ -161,3 +161,119 @@ html[data-theme="night"] :is(nav a.active,.header-stats .stat-link:hover,.level-
 html[data-theme="night"] :is(.primary,.brand-icon) { background: #7452c7; color: #fff; }
 html[data-theme="night"] .study-launch { background: radial-gradient(ellipse at 50% 35%, #332653, #17142a 72%); }
 html[data-theme="night"] .island-launch { color: #eee3ff; }
+
+/* Sign-in and theme controls use the same surfaces as the island cards. */
+html {
+  --control-surface: #f8f5ff;
+  --control-card: #fbf9ff;
+  --control-line: #e6dcf7;
+  --control-ink: #34284e;
+  --control-accent: #6946b5;
+  --control-selected: #eee6ff;
+  --control-soft: #78698c;
+}
+html[data-theme="night"] {
+  --control-surface: #211a34;
+  --control-card: #2b223f;
+  --control-line: #514468;
+  --control-ink: #f7efff;
+  --control-accent: #dac9ff;
+  --control-selected: #4b3767;
+  --control-soft: #c5b7d8;
+}
+html[data-theme="night"] .avatar {
+  color: #fff3fc;
+  background: #553e73;
+  border-color: #3c2d50;
+}
+.credentials-card.panel {
+  width: calc(100% - 36px);
+  max-width: 590px;
+  margin: 24px auto;
+  padding: 18px 20px;
+  background: var(--control-card);
+  border-color: var(--control-line);
+}
+.credentials-card summary {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+}
+.credentials-card summary::-webkit-details-marker { display: none; }
+.credentials-card summary strong { display: block; color: var(--control-ink); font-size: 15px; }
+.credentials-card summary small { display: block; color: var(--control-soft); margin-top: 3px; font-size: 12px; font-weight: 500; }
+.credential-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  color: var(--control-accent);
+  background: var(--control-selected);
+  font-size: 22px;
+}
+.credential-arrow { color: var(--control-accent); font-size: 21px; transition: transform .18s ease; }
+.credentials-card[open] .credential-arrow { transform: rotate(180deg); }
+.credentials-content { padding: 14px 0 2px; }
+.credentials-content [role="status"]:empty { display: none; }
+.credentials-card [hidden], #child-sign-in[hidden] { display: none !important; }
+.credentials-form { display: grid; gap: 14px; align-items: start; }
+.credential-field { display: grid; gap: 6px; min-width: 0; font-size: 14px; font-weight: 750; color: var(--control-ink); }
+.credentials-form .credential-field input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--control-line);
+  background: var(--control-surface);
+  color: var(--control-ink);
+  font: 500 16px/1.35 system-ui,sans-serif;
+  outline-offset: 2px;
+}
+.credentials-form input::placeholder { color: var(--control-soft); opacity: .84; }
+.credentials-form .credential-field small { color: var(--control-soft); font-size: 12px; line-height: 1.4; font-weight: 500; }
+.credentials-form .credential-submit { min-height: 46px; justify-self: start; padding-inline: 20px; margin: 2px 0 4px; }
+.credentials-lead { margin: 0; }
+.credential-back { color: var(--control-accent); font-weight: 700; }
+.theme-switch { padding: 0; margin: 14px 0 0; border: 0; min-width: 0; }
+.theme-switch legend { padding: 0 0 8px; color: var(--control-soft); font-size: 13px; }
+.theme-options {
+  display: grid;
+  grid-template-columns: 1.25fr .8fr .8fr;
+  gap: 4px;
+  padding: 4px;
+  max-width: 410px;
+  border: 1px solid var(--control-line);
+  border-radius: 17px;
+  background: var(--control-surface);
+}
+.theme-panel .theme-choice { position: relative; margin: 0; display: block; max-width: none; }
+.theme-choice input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.theme-choice span {
+  min-height: 44px;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--control-soft);
+  font-size: clamp(11px, 2.8vw, 14px);
+  font-weight: 750;
+}
+.theme-choice i { font-size: 16px; font-style: normal; }
+.theme-choice input:checked + span { background: var(--control-selected); color: var(--control-accent); border-color: var(--control-line); }
+.theme-choice input:focus-visible + span { outline: 2px solid var(--control-accent); outline-offset: 1px; }
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 540px) {
+  .sidebar nav a { min-height: 46px; }
+  .sidebar nav a span { font-size: clamp(13px, 1.8vw, 15px); font-weight: 750; line-height: 1.22; }
+}
+@media (max-width: 385px) {
+  .credentials-card.panel { padding-inline: 14px; }
+  .credentials-form .credential-submit { justify-self: stretch; }
+}
