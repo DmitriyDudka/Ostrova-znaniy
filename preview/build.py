@@ -12,11 +12,11 @@ def change(s, old,new):
  return s.replace(old,new,1)
 if family:
  base=load('cloud/study.html')
- base=base.replace('/style.css?v=8','/learning-v9/style.css?v=10')
+ base=base.replace('/style.css?v=8','/learning-v9/style.css?v=12')
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=9"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=12"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -74,9 +74,8 @@ s=s[:a]+'''function result(){
 }
 '''+s[b:]
 s=change(s,'${profilePanel()}`;','''<div class="profile-stack">${profilePanel()}<details class="panel credentials-card"><summary><span class="credential-icon" aria-hidden="true">⇄</span><span><strong>Вход на другом устройстве</strong><small>В тестовой версии вход отключён</small></span><span class="credential-arrow" aria-hidden="true">⌄</span></summary><p>Эта версия не записывает результаты в семейный аккаунт. Можно проверять уроки, не меняя прогресс ребёнка.</p></details></div>`;''')
-s=change(s,'${studyPanel()}<section', '${previewFamilyPanel()}${studyPanel()}<section') if False else s
-s=change(s,'${studyPanel()}${window.islandsAppearance','${previewFamilyPanel()}${studyPanel()}${window.islandsAppearance')
-s=change(s,"page==='parent'?parent():page==='profile'", "page==='parent'?parent():page==='lab'?previewLab():page==='expedition'?previewExpedition():page==='compass'?previewDailyPage():page==='profile'")
+s=change(s,"""${window.islandsAppearance?'<section class="panel"><h2>Профиль""","""${previewFamilyPanel()}${window.islandsAppearance?'<section class="panel"><h2>Профиль""")
+s=change(s,"page==='parent'?parent(!scroll&&document.querySelector('#study-recommendations')?.open):page==='profile'", "page==='parent'?parent(!scroll&&document.querySelector('#study-recommendations')?.open):page==='lab'?previewLab():page==='expedition'?previewExpedition():page==='compass'?previewDailyPage():page==='profile'")
 i=s.index("case 'hint':")
 j=s.index("case 'hatch':",i)
 s=s[:i]+"""case 'hint':previewHint();break;case 'preview-audio':previewSpeak();break;case 'preview-chest':previewChestOpen();break;case 'preview-redeem':previewAcceptReward();break;case 'preview-spin':previewSpin();break;case 'preview-qa-reset-compass':previewQaResetCompass();break;"""+s[j:]

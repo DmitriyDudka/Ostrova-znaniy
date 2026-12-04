@@ -177,7 +177,7 @@
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js':'/app.js?v=8';
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=12':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

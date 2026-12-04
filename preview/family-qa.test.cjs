@@ -50,7 +50,7 @@ test('family launcher preserves account controls and only uses family assets',()
  const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
  assert.match(html,/<div id="family-account-slot" hidden>/);
  assert.match(html,/<form id="child-enroll"/);
- assert.match(html,/family-ui\.js\?v=9/);
+ assert.match(html,/family-ui\.js\?v=12/);
  assert.doesNotMatch(html,/Тестовая версия|\/preview\//);
  const f=fixture();assert.doesNotMatch(f.e('home()'),/Проверка занятий/);
 });
@@ -65,4 +65,25 @@ test('current device loads the same old learner key and merges results without o
  assert.equal(final.completed['english-1'].best,6);assert.equal(final.completed['reading-5'].best,3);
  assert.equal(final.learning.daily['2026-12-04'],2);assert.equal(final.name,'Тестовый профиль');
  assert(!f.local.has('islands-preview-study-v1'));
+});
+
+test('parent suggestions use local mistakes or cloud best scores without a report download',()=>{
+ const {e}=fixture();
+ assert.match(e('studyPanel()'),/после первого завершённого занятия/);
+ e(`state.completed={
+  'math-1':{best:8,last:'2026-12-04',wrong:[0,0,4,99]},
+  'math-2':{best:3,last:'2026-12-04'},
+  'reading-1':{best:LESSONS.find(l=>l.id==='reading-1').questions.length, last:'2026-12-04',wrong:[]},
+  'daily-compass-5':{best:0,last:'2026-12-04',wrong:[0]}
+ }`);
+ const html=e('parent(true)');
+ assert.match(html,/id="study-recommendations" open/);
+ assert.match(html,/Ошибок в последней попытке на этом устройстве: 2/);
+ assert.match(html,/Лучший сохранённый результат: 3 из/);
+ assert.match(html,/data-start="math-1"/);
+ assert.match(html,/data-start="math-2"/);
+ assert.doesNotMatch(html,/data-start="(?:daily-compass-5|reading-1)"|Отчёт для разбора/);
+ assert.match(html,/Скачать прогресс/);
+ e(`state.completed={'math-1':{best:LESSONS.find(l=>l.id==='math-1').questions.length,last:'2026-12-04',wrong:[]}}`);
+ assert.match(e('studyPanel()'),/нет тем, которые явно нужно повторить/);
 });

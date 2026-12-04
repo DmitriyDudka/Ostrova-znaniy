@@ -301,3 +301,15 @@ html[data-theme="night"] .credentials-form .credential-field input[aria-invalid=
 @media (max-height: 430px) {
  .study-launch .launch-scene { width: 128px; height: 128px; border-radius: 35px; }
 }
+
+/* A native disclosure keeps the recommendation control keyboard-accessible. */
+.study-panel #study-recommendations { padding: 0; border: 0; background: transparent; }
+.study-panel summary.primary { width: fit-content; max-width: 100%; text-align: left; }
+.study-panel summary.primary::after { content: '⌄'; font-size: 1.2em; line-height: 1; }
+.study-panel details[open] > summary.primary::after { transform: rotate(180deg); }
+.study-tips { display: grid; gap: 12px; margin-top: 16px; }
+.study-tip { padding: 14px; border: 1px solid var(--border); border-radius: 14px; min-width: 0; }
+.study-tip p { margin: 8px 0; font-size: 14px; }
+.study-tip .secondary { margin-top: 6px; max-width: 100%; white-space: normal; }
+.study-tip details { margin-top: 8px; }
+.study-tip .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
