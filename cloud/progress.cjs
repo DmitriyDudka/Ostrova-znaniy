@@ -1,4 +1,5 @@
 'use strict';
+const learningState=require('./learning-state.js');
 const MAX_LESSONS=256, MAX_DAYS=730;
 const key=/^[a-z0-9][a-z0-9-]{0,63}$/;
 const day=/^\d{4}-\d{2}-\d{2}$/;
@@ -18,7 +19,8 @@ function normalize(input){
   days[date]=[...new Set(ids)].sort();
  }
  const hatched=Number.isInteger(input.hatched)?Math.max(0,Math.min(8,input.hatched,Math.floor(records.length/3))):0;
- return {version:1,completed,days,hatched};
+ const learning=learningState.boundToProgress(learningState.normalize(input.learning),completed);
+ return {version:1,completed,days,hatched,...(learning?{learning}:{})};
 }
 function merge(previous,incoming){
  const a=normalize(previous),b=normalize(incoming),merged={...a,hatched:Math.max(a.hatched,b.hatched)};
@@ -29,6 +31,8 @@ function merge(previous,incoming){
  for(const [date,ids] of Object.entries(b.days))merged.days[date]=[...new Set([...(a.days[date]??[]),...ids])].sort();
  // Old study days are expendable after the declared retention window; best scores remain.
  for(const date of Object.keys(merged.days).sort().slice(0,-MAX_DAYS))delete merged.days[date];
+ const learning=learningState.merge(a.learning,b.learning);
+ if(learning)merged.learning=learning;
  return normalize(merged);
 }
 function newProgress(){return {version:1,completed:{},days:{},hatched:0};}

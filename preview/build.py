@@ -2,6 +2,7 @@ from pathlib import Path
 import json,sys
 root=Path(__file__).resolve().parents[1]
 out=Path(sys.argv[1])
+family='--family' in sys.argv
 out.mkdir(parents=True,exist_ok=True)
 def load(name): return (root/name).read_text()
 def put(name,content): (out/name).write_text(content)
@@ -9,33 +10,43 @@ def change(s, old,new):
  if s.count(old)!=1:
   raise ValueError(f"Preview patch does not match the production source: {old[:80]}")
  return s.replace(old,new,1)
-base=load('cloud/study.html')
-start=base.index('<div id="study-launch"')
-end=base.index('<div class="shell"',start)
-base=base[:start]+base[end:]
-base=base.replace('<div class="workspace"><header>', '<div class="workspace"><div class="preview-ribbon">Тестовая версия · отдельно от семейного прогресса</div><header>')
-base=base.replace(' id="game-shell" inert',' id="game-shell"')
-start=base.index('<details class="panel credentials-card">')
-end=base.index('</details>',start)+len('</details>')
-base=base[:start]+base[end:]
-base=base.replace('<link rel="manifest" href="/manifest.webmanifest">','')
-base=base.replace('href="icon.svg"','href="/preview/icon.svg"').replace('/style.css?v=8','/preview/style.css').replace('/appearance.js?v=8','/preview/appearance.js')
-base=base.replace('<title>Острова знаний</title>','<title>Острова знаний · тестовая версия</title><meta name="robots" content="noindex, nofollow">')
-start=base.index('<script src="content.js">')
-base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
+if family:
+ base=load('cloud/study.html')
+ base=base.replace('/style.css?v=8','/learning-v9/style.css')
+ base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
+ launch='<script src="/family-ui.js?v=8"></script>'
+ if launch not in base: raise ValueError('family loading script missing')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=9"></script>')
+else:
+ base=load('cloud/study.html')
+ start=base.index('<div id="study-launch"')
+ end=base.index('<div class="shell"',start)
+ base=base[:start]+base[end:]
+ base=base.replace('<div class="workspace"><header>', '<div class="workspace"><div class="preview-ribbon">Тестовая версия · отдельно от семейного прогресса</div><header>')
+ base=base.replace(' id="game-shell" inert',' id="game-shell"')
+ start=base.index('<details class="panel credentials-card">')
+ end=base.index('</details>',start)+len('</details>')
+ base=base[:start]+base[end:]
+ base=base.replace('<link rel="manifest" href="/manifest.webmanifest">','')
+ base=base.replace('href="icon.svg"','href="/preview/icon.svg"').replace('/style.css?v=8','/preview/style.css').replace('/appearance.js?v=8','/preview/appearance.js')
+ base=base.replace('<title>Острова знаний</title>','<title>Острова знаний · тестовая версия</title><meta name="robots" content="noindex, nofollow">')
+ start=base.index('<script src="content.js">')
+ base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
 put('index.html',base)
 put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
 put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
 for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
+put('learning-state.js',load('cloud/learning-state.js'))
 for a in ('learning.js','ui.js'): put(a,load('preview/'+a))
 data=[]
 for a in sorted((root/'preview/content').glob('*.json')):
  for l in json.loads(a.read_text()):
   if l['subject']=='olympiad': l['olympiadLevel']=l['level']
   data.append(l)
-put('extra-content.js','LESSONS.push(...'+json.dumps(data,ensure_ascii=False,separators=(',',':'))+');\n')
+patches=[entry for p in sorted((root/'preview/review').glob('*.json')) for entry in json.loads(p.read_text())]
+put('extra-content.js','const ISLANDS_FAMILY_RELEASE='+str(family).lower()+';\nconst ISLANDS_REVIEW_EDITS='+json.dumps(patches,ensure_ascii=False,separators=(',',':'))+';\nLESSONS.push(...'+json.dumps(data,ensure_ascii=False,separators=(',',':'))+');\n')
 s=load('app.js')
-s=change(s,s.splitlines()[1],"const KEY='islands-preview-study-v1';")
+if not family:s=change(s,s.splitlines()[1],"const KEY='islands-preview-study-v1';")
 s=change(s,'const done=()=>Object.keys(state.completed).length;', "const done=()=>Object.keys(state.completed).filter(id=>!id.startsWith('daily-')&&!id.startsWith('expedition-')).length;")
 s=change(s,"const unlocked=()=>Math.min(PETS.length,Math.floor(done()/3));","const unlocked=()=>Math.min(PETS.length,Math.floor(done()/3));")
 s=change(s,"if(state.active?.id!==id)state.active", "if(l.subject==='daily'&&!previewAllowedDaily(id,today(),previewMeta())){toast('Задание ещё не выпало в компасе.');return;}if(state.active?.id!==id)state.active")
@@ -80,4 +91,23 @@ v=s[a:b].replace("const weak=LESSONS.find","const weak=coreLessons().find").repl
 s=s[:a]+v+s[b:]
 s=s.replace("done()===LESSONS.length","done()===coreLessons().length").replace("daily=(state.days[today()]||[]).length","daily=(state.days[today()]||[]).filter(id=>!id.startsWith('daily-')&&!id.startsWith('expedition-')).length")
 s=change(s,'Твои старания превращаются в маленькие победы.</p><div class="stats-grid">','Твои старания превращаются в маленькие победы.</p>${previewTreasureCard()}<div class="stats-grid">')
+if family:
+ s=change(s,"let state=empty(),storageOK=true,lastResult=null;","""let state=empty(),storageOK=true,lastResult=null;
+const familyAccountSlot=document.getElementById('family-account-slot'), familyAccountCard=familyAccountSlot?.querySelector('.credentials-card');""")
+ s=change(s,'const s=empty();s.name=',"""const s=empty();const learn=window.islandsLearningState?.normalize(raw.learning);if(learn)s.learning=learn;s.name=""")
+ s=change(s,'const pristine=!Object.keys(local.completed)',"""const learn=window.islandsLearningState?.merge(local.learning,incoming.learning);if(learn)result.learning=learn;
+ const pristine=!Object.keys(local.completed)""")
+ a=s.index('<details class="panel credentials-card">');b=s.index('</details>',a)+len('</details>')
+ s=s[:a]+s[b:]
+ s=change(s,"const m=document.querySelector('#main');m.innerHTML=", """const m=document.querySelector('#main');
+ if(familyAccountCard)familyAccountSlot.append(familyAccountCard);
+ m.innerHTML=""")
+ s=change(s,"document.querySelector('#stars').textContent=stars();", """if(page==='profile'&&familyAccountCard)m.querySelector('.profile-stack')?.append(familyAccountCard);
+ document.querySelector('#stars').textContent=stars();""")
+ s=s.replace("page==='lab'?previewLab():", "")
+ s=s.replace("if(!state.active&&!document.activeElement?.closest('#profile-form'))render(false);","if(!state.active&&!previewCompassSpin&&!document.activeElement?.closest('#profile-form'))render(false);")
+ s += "\nwindow.islandsRefreshLearning=()=>{ if(location.hash==='#compass'||location.hash==='#expedition')render(false); };\n"
+ s=s.replace("case 'preview-qa-reset-compass':previewQaResetCompass();break;", "")
+ s=s.replace("Результаты теста сохраняются только в этом браузере. Открой тест по ссылке, чтобы загрузить задания.","Завершённые занятия сохраняются в облаке. Незавершённый урок остаётся в этом браузере.")
+ s=s.replace("if(v==='')delete m.reward;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);if(previewStore(m))","if(v==='')m.reward=null;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);m.rewardAt=Date.now();if(previewStore(m))")
 put('app.js',s)

@@ -4,7 +4,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 release="$(mktemp -d)"
 trap 'rm -rf "$release"' EXIT
 mkdir -p "$release/public"
-cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,package.json} "$release/"
+cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,learning-state.js,package.json} "$release/"
 cp "$root"/{app.js,content.js,olympiads.js,style.css,icon.svg} "$release/public/"
 cp "$root"/cloud/{family-ui.js,appearance.js,study.html,manifest.webmanifest,pilot-sw.js} "$release/public/"
 python3 - "$release/public" <<'PY'
@@ -21,7 +21,11 @@ for n in (192,512):
  im.save(out/f"icon-{n}.png")
 PY
 python3 "$root/cloud/launch-art.py" "$release/public"
-if [[ -f "$root/preview/build.py" ]]; then python3 "$root/preview/build.py" "$release/public/preview"; fi
+if [[ -f "$root/preview/build.py" ]]; then
+ python3 "$root/preview/build.py" "$release/public/preview"
+ python3 "$root/preview/build.py" "$release/public/learning-v9" --family
+ cp "$release/public/learning-v9/index.html" "$release/public/study.html"
+fi
 out="${1:-$PWD/ostrova-android-pilot.zip}"
 [[ "$out" = /* ]] || out="$PWD/$out"
 (cd "$release"; zip -q -r "$out" .)

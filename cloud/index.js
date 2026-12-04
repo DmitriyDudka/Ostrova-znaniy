@@ -44,6 +44,8 @@ exports.handler=async event=>{
    if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
    if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
    if(route==='/preview/style.css')return previewBody('text/css',file('preview/style.css'));
+   if(/^\/learning-v9\/(?:app|learning|ui|extra-content|learning-state)\.js$/.test(route))return body(200,file(route.slice(1)),'text/javascript');
+   if(route==='/learning-v9/style.css')return body(200,file('learning-v9/style.css'),'text/css');
    if(route==='/preview/icon.svg')return previewBody('image/svg+xml',file('preview/icon.svg'));
    if(route==='/')return body(200,html('Семейная версия','home','<p>Тестовый доступ по приглашению.</p><p><a class="primary" href="/family">Вход для родителя</a> <a class="secondary" href="/child">Вход для ребёнка</a></p>'));
    if(route==='/family')return body(200,html('Вход для родителя','parent',process.env.GOOGLE_CLIENT_ID?parent:'<p>Вход через Google в семейном тесте пока отключён. Детский профиль открывается по приглашению.</p><a href="/child">Вход для ребёнка</a>'));

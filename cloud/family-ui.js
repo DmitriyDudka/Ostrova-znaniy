@@ -77,6 +77,8 @@
     const {childId}=await api('/api/child/session');
     if(!/^[a-f0-9-]{36}$/.test(childId))throw Error('bad profile');
     window.islandsPilotChildId=childId;
+    window.islandsLearningReady=false;
+    window.islandsLearningOffline=false;
     if(location.pathname==='/child')history.replaceState(null,'','/study'+location.hash);
     if(!ready){ready=true;activateStudy();}
     else location.reload();
@@ -147,9 +149,12 @@
    locked=true;
    try{
     const snapshot=window.islandsReadProgress();
-    const pack={version:1,completed:snapshot.completed,days:snapshot.days,hatched:snapshot.hatched};
+    const pack={version:1,completed:snapshot.completed,days:snapshot.days,hatched:snapshot.hatched,learning:snapshot.learning};
     const result=await api('/api/child/progress',pack);
+    const first=!window.islandsLearningReady;
     window.islandsApplyCloudProgress(result.progress);
+    window.islandsLearningReady=true;window.islandsLearningOffline=false;
+    if(first&&(location.hash==='#compass'||location.hash==='#expedition'))window.islandsRefreshLearning?.();
     let profileResult;
     const submitted=pendingProfile;
     if(submitted){
@@ -166,13 +171,13 @@
     }
     if(!pendingProfile&&profileResult.profile)window.islandsApplyCloudProfile(profileResult.profile);
     help(pendingProfile?'Сохраняем изменения…':'Прогресс сохранён в облаке.');
-   }catch(e){help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
+   }catch(e){if(!window.islandsLearningReady){window.islandsLearningOffline=true;window.islandsRefreshLearning?.();}help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
    finally{locked=false;if(queued){queued=false;sync();}}
   }
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src='/app.js?v=8';
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;
