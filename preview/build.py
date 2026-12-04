@@ -79,4 +79,5 @@ a=s.index("function recommendation()");b=s.index("function home()",a)
 v=s[a:b].replace("const weak=LESSONS.find","const weak=coreLessons().find").replace("||LESSONS.find(l=>!state","||coreLessons().find(l=>!state").replace("LESSONS[dayCount%LESSONS.length]","coreLessons()[dayCount%coreLessons().length]")
 s=s[:a]+v+s[b:]
 s=s.replace("done()===LESSONS.length","done()===coreLessons().length").replace("daily=(state.days[today()]||[]).length","daily=(state.days[today()]||[]).filter(id=>!id.startsWith('daily-')&&!id.startsWith('expedition-')).length")
+s=change(s,'Твои старания превращаются в маленькие победы.</p><div class="stats-grid">','Твои старания превращаются в маленькие победы.</p>${previewTreasureCard()}<div class="stats-grid">')
 put('app.js',s)

@@ -74,6 +74,8 @@ test('profile stack is contiguous and an expedition reward is only redeemable on
  e('previewChestOpen()');assert.equal(e('Boolean(previewMeta().rewardOpened)'),false);
  e('state.completed[EXPEDITION.id]={best:4};previewStore({reward:1});previewChestOpen();');
  assert.equal(e('previewRewardStatus(previewMeta(),4)'),'opened');
+ assert.match(app.node('#reward-content').innerHTML,/Алый кристалл маяка/);
+ assert.match(app.node('#reward-content').innerHTML,/expedition-ruby/);
  assert.match(app.node('#reward-content').innerHTML,/Выбрать сказку на вечер/);
  e('previewAcceptReward();previewAcceptReward();');assert.equal(e('previewRewardStatus(previewMeta(),4)'),'redeemed');
  const html=e('learnerProfile()');

@@ -14,6 +14,19 @@ Object.assign(LESSONS.find(l=>l.id==='math-1').questions[1],{
  explanation:'К 38 прибавь 2, получится 40. От семи осталось 5. Значит, 38 + 7 = 40 + 5 = 45.'
 });
 LESSONS.push(EXPEDITION,...DAILY);
+const PREVIEW_CRYSTAL='Алый кристалл маяка';
+const PREVIEW_RUBY=`<svg class="expedition-ruby" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+ <ellipse cx="64" cy="111" rx="29" ry="6" fill="#9e174b" opacity=".22"/>
+ <path d="M64 9 89 26 99 67 64 109 29 67 39 26Z" fill="#b30d40" stroke="#7e1038" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M64 9 39 26 45 64 64 109 64 49Z" fill="#f54063"/>
+ <path d="M64 9 89 26 83 64 64 49Z" fill="#ff7187"/>
+ <path d="M45 64 29 67 64 109Z" fill="#dd1e51"/>
+ <path d="M83 64 99 67 64 109Z" fill="#97113f"/>
+ <path d="M64 49 83 64 64 109 45 64Z" fill="#ea2856"/>
+ <path d="M64 9 55 34 45 64 39 26Z" fill="#ff9aa7"/>
+ <path d="M14 42l4 8 8 4-8 4-4 8-4-8-8-4 8-4Zm93 52 3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="#e87b9d"/>
+ <path d="m105 16 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#ffb9c9"/>
+</svg>`;
 const previewKey='islands-preview-extras-2026-12-04';
 function previewMeta(){
  try{const s=JSON.parse(localStorage.getItem(previewKey));if(s&&typeof s==='object')return s;}catch{}
@@ -60,29 +73,33 @@ function previewChestPanel(){
  const phase=previewRewardStatus(meta,best);
  const offer=PREVIEW_REWARDS[meta.reward];
  const visual=phase==='eligible'?'<button class="primary" data-action="preview-chest">Открыть сундук</button>':
- phase==='opened'?('<p><strong>Сокровище найдено!</strong> '+(offer?'<br>'+esc(offer):'<br>Покажи жетон родителю: он выберет семейную награду.')+'</p>'):
- phase==='redeemed'?'<p><strong>Награда уже отмечена как полученная.</strong> Повторяй экспедицию сколько хочешь.</p>':
+ phase==='opened'?('<p><strong>'+PREVIEW_CRYSTAL+' найден!</strong> '+(offer?'<br>Семейная награда: '+esc(offer):'<br>Покажи находку родителю, чтобы выбрать семейную награду.')+'</p>'):
+ phase==='redeemed'?'<p><strong>'+PREVIEW_CRYSTAL+' в коллекции.</strong><br>Семейная награда уже отмечена как полученная.</p>':
  '<p>Сундук откроется, если решить хотя бы 4 задачи из 5. Попытки не ограничены, подсказки разрешены.</p>';
- return '<section class="panel preview-chest"><div aria-hidden="true" class="preview-chest-icon">'+(phase==='opened'||phase==='redeemed'?'💎':'🧰')+'</div>'+visual+'</section>';
+ return '<section class="panel preview-chest"><div aria-hidden="true" class="preview-chest-icon">'+(phase==='opened'||phase==='redeemed'?PREVIEW_RUBY:'🧰')+'</div>'+visual+'</section>';
 }
 function previewChestOpen(){
  const m=previewMeta();
  if(previewRewardStatus(m,state.completed[EXPEDITION.id]?.best??0)!=='eligible')return;
  m.rewardOpened=true;if(!previewStore(m))return;render(false);
  const box=document.querySelector('#reward-content');
- box.innerHTML='<div class="eyebrow">СОКРОВИЩЕ МАЯКА</div><span class="pet-face floating" aria-hidden="true">💎</span><h2>Жетон экспедиции</h2><p>'+esc(PREVIEW_REWARDS[m.reward]??'Покажи жетон родителю: вы сможете выбрать небольшую награду вместе.')+'</p>';
+ box.innerHTML='<div class="eyebrow">СОКРОВИЩЕ НАЙДЕНО</div><div class="ruby-stage floating">'+PREVIEW_RUBY+'</div><h2>'+PREVIEW_CRYSTAL+'</h2><p>Этот кристалл зажигает маяк. Теперь он в твоей коллекции!</p><p>'+esc(m.reward===undefined?'Покажи находку родителю: вы сможете выбрать небольшую награду вместе.':'Семейная награда: '+PREVIEW_REWARDS[m.reward])+'</p>';
  document.querySelector('#reward').showModal();
 }
 function previewFamilyPanel(){
  const meta=previewMeta();
- return '<section class="panel"><h2>Награда от родителей</h2><p>Заранее выберите, что будет означать жетон за экспедицию. Это не деньги и не покупка в игре.</p><form id="preview-reward-form"><label>Небольшая награда <select name="reward"><option value="">Решим вместе позже</option>'+PREVIEW_REWARDS.map((r,i)=>'<option value="'+i+'"'+(meta.reward===i?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label><button class="secondary" type="submit">Сохранить награду</button></form>'+(meta.rewardOpened&&!meta.rewardUsed?'<button class="secondary" data-action="preview-redeem">Отметить награду полученной</button>':'')+'<p class="tiny">Настройки сохранены только в тестовой версии на этом устройстве.</p></section>';
+ return '<section class="panel"><h2>Награда от родителей</h2><p>Заранее выберите, как отметить находку Алого кристалла. Это не деньги и не покупка в игре.</p><form id="preview-reward-form"><label>Небольшая награда <select name="reward"><option value="">Решим вместе позже</option>'+PREVIEW_REWARDS.map((r,i)=>'<option value="'+i+'"'+(meta.reward===i?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label><button class="secondary" type="submit">Сохранить награду</button></form>'+(meta.rewardOpened&&!meta.rewardUsed?'<button class="secondary" data-action="preview-redeem">Отметить награду полученной</button>':'')+'<p class="tiny">Настройки сохранены только в тестовой версии на этом устройстве.</p></section>';
 }
 function previewAcceptReward(){
  const m=previewMeta();if(!m.rewardOpened||m.rewardUsed||(state.completed[EXPEDITION.id]?.best??0)<4)return;
  m.rewardUsed=true;if(previewStore(m))render(false);
 }
+function previewTreasureCard(){
+ if(!previewMeta().rewardOpened)return '';
+ return '<section class="panel preview-chest">'+PREVIEW_RUBY+'<h2>'+PREVIEW_CRYSTAL+'</h2><p>Найден в экспедиции «Маяк в тумане».</p><a class="secondary" href="#expedition">К маяку</a></section>';
+}
 function previewExpedition(){
- const l=EXPEDITION;return '<a class="back" href="#home">На острова</a><h1>Экспедиция: '+esc(l.title)+'</h1><p class="subtitle">Пять коротких задач: письмо, счёт, слова, безопасный путь и радио.</p><section class="panel"><h2>Зажги маяк</h2><p>Маяк не включается. Прочитай заметку смотрителя и пройди пять испытаний.</p><button class="primary" data-start="'+l.id+'">Начать экспедицию</button></section>'+previewChestPanel();
+ const l=EXPEDITION;return '<a class="back" href="#home">На острова</a><h1>Экспедиция: '+esc(l.title)+'</h1><p class="subtitle">Пять коротких задач: письмо, счёт, слова, безопасный путь и радио.</p><section class="panel"><h2>Зажги маяк</h2><p>Маяк погас. Прочитай заметку смотрителя, пройди пять испытаний и найди Алый кристалл, чтобы зажечь свет.</p><button class="primary" data-start="'+l.id+'">Начать экспедицию</button></section>'+previewChestPanel();
 }
 function previewDrawn(m,day){return Math.min(2,Math.max(0,Number(m.daily?.[day])||0));}
 function previewDailyPage(){

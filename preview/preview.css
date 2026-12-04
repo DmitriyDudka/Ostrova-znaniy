@@ -19,3 +19,7 @@ html[data-theme="night"] .preview-ribbon { color: #faefff; background: #49335f; 
 .lesson-audio { margin-bottom: 14px; }
 .lesson-audio details { margin-top: 8px; }
 @media(max-width:630px) { .profile-stack { gap: 14px; }.preview-features { grid-template-columns: 1fr; }.preview-features .panel { padding: 13px; } }
+.expedition-ruby { width: 94px; height: 94px; display: block; margin: 0 auto; }
+.ruby-stage { background: radial-gradient(ellipse, #ffdbe5 0, #f6d3e966 45%, transparent 71%); margin: 12px auto 6px; }
+.ruby-stage .expedition-ruby { width: 139px; height: 139px; }
+html[data-theme="night"] .ruby-stage { background: radial-gradient(ellipse, #9b426f 0, #68195955 45%, transparent 71%); }
