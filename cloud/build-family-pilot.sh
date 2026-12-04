@@ -4,9 +4,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 release="$(mktemp -d)"
 trap 'rm -rf "$release"' EXIT
 mkdir -p "$release/public"
-cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,learning-state.js,package.json} "$release/"
+cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,learning-state.js,reminders.cjs,package.json} "$release/"
 cp "$root"/{app.js,content.js,olympiads.js,style.css,icon.svg} "$release/public/"
-cp "$root"/cloud/{family-ui.js,appearance.js,study.html,manifest.webmanifest,pilot-sw.js} "$release/public/"
+cp "$root"/cloud/{family-ui.js,reminders-ui.js,appearance.js,study.html,manifest.webmanifest,pilot-sw.js} "$release/public/"
 python3 - "$release/public" <<'PY'
 from PIL import Image, ImageDraw
 from pathlib import Path

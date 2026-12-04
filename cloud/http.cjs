@@ -29,7 +29,7 @@ function data(event){
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('invalid request');
  return parsed;
 }
-function createHttpHandler({origin,identity,family,progress,accounts,providerNames=['google']}){
+function createHttpHandler({origin,identity,family,progress,accounts,reminders,providerNames=['google']}){
  const site=new URL(origin);
  if(site.protocol!=='https:'||site.href!==site.origin+'/')throw Error('invalid origin');
  return async event=>{
@@ -86,6 +86,13 @@ function createHttpHandler({origin,identity,family,progress,accounts,providerNam
     if(!s||s.scope!=='child'||!await family.resolveProgressAccess(child))return response(401,{error:'child sign-in required'});
     return response(200,{childId:s.childId});
    }
+   if(reminders&&path.startsWith('/api/child/reminders/')){
+    const session=await family.session(child);
+    if(session?.scope!=='child'||!await family.resolveProgressAccess(child))return response(401,{error:'child sign-in required'});
+    const action=path.slice('/api/child/reminders/'.length);
+    if(method==='GET'&&action==='key')return response(200,await reminders.publicKey());
+    if(method==='POST'&&['info','enable','disable'].includes(action))return response(200,await reminders[action](session,data(event)));
+   }
    if(path==='/api/child/progress'){
     const s=await family.session(child);
     if(!s||s.scope!=='child')return response(401,{error:'child sign-in required'});
@@ -99,6 +106,7 @@ function createHttpHandler({origin,identity,family,progress,accounts,providerNam
    if(msg==='account configured')return response(409,{error:'account configured'});
    if(msg==='login taken'||msg==='account conflict')return response(409,{error:'login taken'});
    if(path==='/api/child/account'&&['invalid login','invalid password'].includes(msg))return response(400,{error:msg});
+   if(msg==='reminder device already selected')return response(409,{error:'reminder already set on another device'});
    if(msg==='rate limited')return response(429,{error:'try later'},{'Retry-After':'900'});
    if(msg==='parent required')return response(401,{error:'parent sign-in required'});
    if(msg==='invalid invite'||msg==='child not found'||msg==='not found')return response(404,{error:'not found'});

@@ -8,10 +8,11 @@ const {createYdbFamilyStore}=require('./ydb-family-store.cjs');
 const {createProgressService}=require('./progress.cjs');
 const {createYdbProgressStore}=require('./ydb-progress-store.cjs');
 const {createAccounts}=require('./accounts.cjs');
+const {createReminders,reminderStore}=require('./reminders.cjs');
 const {createHttpHandler}=require('./http.cjs');
 const security={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
 const hash=x=>createHash('sha256').update(x).digest();
-const files=new Map([['/appearance.js','text/javascript'],['/app.js','text/javascript'],['/content.js','text/javascript'],['/olympiads.js','text/javascript'],['/family-ui.js','text/javascript'],['/style.css','text/css'],['/icon.svg','image/svg+xml'],['/manifest.webmanifest','application/manifest+json'],['/pilot-sw.js','text/javascript']]);
+const files=new Map([['/appearance.js','text/javascript'],['/app.js','text/javascript'],['/content.js','text/javascript'],['/olympiads.js','text/javascript'],['/family-ui.js','text/javascript'],['/reminders-ui.js','text/javascript'],['/style.css','text/css'],['/icon.svg','image/svg+xml'],['/manifest.webmanifest','application/manifest+json'],['/pilot-sw.js','text/javascript']]);
 const file=name=>fs.readFileSync(path.join(__dirname,'public',name),'utf8');
 const pic=name=>fs.readFileSync(path.join(__dirname,'public',name));
 const body=(statusCode,text,type='text/html')=>({statusCode,headers:{...security,'Content-Type':type+'; charset=utf-8'},body:text});
@@ -34,11 +35,17 @@ async function setup(){
   allowIdentity(i){return Boolean(expected&&i.provider==='google'&&i.verifiedEmail&&timingSafeEqual(hash(expected),hash(i.verifiedEmail.trim().toLowerCase())));}});
  const identity=createIdentityService({baseUrl:process.env.APP_ORIGIN,clients:{google:{id:process.env.GOOGLE_CLIENT_ID,secret:process.env.GOOGLE_CLIENT_SECRET}},pending:store.pending});
  const progress=createProgressService({store:createYdbProgressStore(sql),resolveFamily:family.resolveProgressAccess});
- return createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,accounts:createAccounts({store,family}),providerNames:googleEnabled?['google']:[]});
+ const reminders=createReminders({store:reminderStore(sql),push:require('web-push'),origin:process.env.APP_ORIGIN});
+ return {reminders,http:createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,reminders,accounts:createAccounts({store,family}),providerNames:googleEnabled?['google']:[]})};
 }
 exports.handler=async event=>{
  try{
   const method=event.httpMethod??event.requestContext?.http?.method;
+  const timer=!method&&!event.body&&!event.requestContext?.http&&event.messages?.length===1?event.messages[0]:null;
+  if(timer?.event_metadata?.event_type==='yandex.cloud.events.serverless.triggers.TimerMessage'&&timer?.details?.payload==='ostrova-study-v1'){
+   if(!apiPromise)apiPromise=setup().catch(e=>{apiPromise=undefined;throw e;});
+   return (await apiPromise).reminders.run(timer.event_metadata.created_at);
+  }
   const route=new URL(event.url??event.path??'/', 'https://placeholder.invalid').pathname;
   if(method==='GET'){
    if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
@@ -57,7 +64,7 @@ exports.handler=async event=>{
   if(!apiPromise)apiPromise=setup().catch(error=>{apiPromise=undefined;throw error;});
   const headers={...event.headers};
   if(!Object.keys(headers).some(k=>k.toLowerCase()==='cookie')&&Array.isArray(event.cookies))headers.cookie=event.cookies.join('; ');
-  return (await apiPromise)({...event,headers});
+  return (await apiPromise).http({...event,headers});
  }catch{return body(503,'Семейный сервис ещё не настроен или временно недоступен.','text/plain');}
 };
 

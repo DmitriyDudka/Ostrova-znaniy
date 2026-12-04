@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=12"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js"></script><script src="/family-ui.js?v=13"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -109,4 +109,6 @@ const familyAccountSlot=document.getElementById('family-account-slot'), familyAc
  s=s.replace("case 'preview-qa-reset-compass':previewQaResetCompass();break;", "")
  s=s.replace("Результаты теста сохраняются только в этом браузере. Открой тест по ссылке, чтобы загрузить задания.","Завершённые занятия сохраняются в облаке. Незавершённый урок остаётся в этом браузере.")
  s=s.replace("if(v==='')delete m.reward;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);if(previewStore(m))","if(v==='')m.reward=null;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);m.rewardAt=Date.now();if(previewStore(m))")
+if family:
+ s=change(s,'${studyPanel(adviceOpen)}<section','${studyPanel(adviceOpen)}${window.islandsRemindersPanel?.()??""}<section')
 put('app.js',s)

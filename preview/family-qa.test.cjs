@@ -50,7 +50,7 @@ test('family launcher preserves account controls and only uses family assets',()
  const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
  assert.match(html,/<div id="family-account-slot" hidden>/);
  assert.match(html,/<form id="child-enroll"/);
- assert.match(html,/family-ui\.js\?v=12/);
+ assert.match(html,/family-ui\.js\?v=13/);
  assert.doesNotMatch(html,/Тестовая версия|\/preview\//);
  const f=fixture();assert.doesNotMatch(f.e('home()'),/Проверка занятий/);
 });

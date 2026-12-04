@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createReminders,pushSubscription,scheduleTime}=require('../cloud/reminders.cjs');
+const kid={familyId:'fam',childId:'child'};
+const sub=suffix=>({endpoint:'https://fcm.googleapis.com/fcm/send/'+suffix,keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,2).toString('base64url')}});
+test('only Chrome push destinations and five-minute times are accepted',()=>{
+ assert.equal(scheduleTime('15:00'),900);assert.equal(scheduleTime('00:55'),55);
+ for(const time of ['15:01','25:00','15:60'])assert.throws(()=>scheduleTime(time));
+ for(const endpoint of ['https://fcm.googleapis.com.evil/fcm/send/a','http://127.0.0.1','https://fcm.googleapis.com/fcm/send/a?next=b'])assert.throws(()=>pushSubscription({...sub('abc'),endpoint}));
+});
+test('opt-in sends immediate test, then once per Moscow day; disable stops delivery',async()=>{
+ const rows=new Map(),messages=[];
+ let now=Date.parse('2026-12-04T10:00:00Z');
+ const store={getKeys:async gen=>gen(),read:async id=>rows.get(id),edit:async(id,fn)=>{const row=fn(rows.get(id));if(row)rows.set(id,row);else rows.delete(id);return row;},list:async()=>[...rows].map(([id,row])=>({id,row}))};
+ const push={generateVAPIDKeys:()=>({publicKey:'pub',privateKey:'private'}),sendNotification:async(s,body)=>messages.push([s.endpoint,JSON.parse(body).type])};
+ const r=createReminders({store,push,origin:'https://sample.test',now:()=>now});
+ const request={subscription:sub('abc'),time:'15:00'};
+ assert.deepEqual(await r.publicKey(),{publicKey:'pub'});
+ assert.equal((await r.enable(kid,request)).test,'accepted');
+ assert.equal((await r.enable(kid,request)).test,'unchanged');
+ assert.equal((await r.info(kid,{endpoint:sub('other').endpoint})).otherDevice,true);
+ await assert.rejects(()=>r.enable(kid,{...request,subscription:sub('other')}),/other|already selected/);
+ const at=async time=>{now=Date.parse(time);return (await r.run(time)).sent;};
+ assert.equal(await at('2026-12-04T12:00:00Z'),0);
+ assert.equal(await at('2026-12-05T11:55:00Z'),0);
+ assert.equal(await at('2026-12-05T12:00:00Z'),1);
+ assert.equal(await at('2026-12-05T12:00:00Z'),0);
+ assert.deepEqual(messages.map(x=>x[1]),['test','daily']);
+ await r.disable(kid,{endpoint:sub('abc').endpoint});
+ assert.equal(await at('2026-12-06T12:00:00Z'),0);
+});
