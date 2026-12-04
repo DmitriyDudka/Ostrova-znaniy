@@ -64,6 +64,11 @@ function createHttpHandler({origin,identity,family,progress,providerNames=['goog
     const token=await family.enterChild(data(event).invite);
     return response(200,{ready:true},{'Set-Cookie':cookie(names.child,token,30*86400)});
    }
+   if(path==='/api/child/session'&&method==='GET'){
+    const s=await family.session(child);
+    if(!s||s.scope!=='child'||!await family.resolveProgressAccess(child))return response(401,{error:'child sign-in required'});
+    return response(200,{childId:s.childId});
+   }
    if(path==='/api/child/progress'){
     const s=await family.session(child);
     if(!s||s.scope!=='child')return response(401,{error:'child sign-in required'});
