@@ -39,6 +39,24 @@ function createReminders({store,push,origin,now=Date.now}){
   try{await send(row,'test');return {enabled:true,time:row.time,test:'accepted'};}
   catch(e){await store.edit(id,current=>current?.device===device?{...current,lastTest:0}:current);return {enabled:true,time:row.time,test:'failed'};}
  }
+ async function sendTest(s,request){
+  const endpoint=request?.endpoint;
+  if(typeof endpoint!=='string'||endpoint.length>2048)throw Error('invalid Chrome push subscription');
+  const id=key(s),device=marker(endpoint),n=now();
+  const row=await store.edit(id,current=>{
+   if(!current||current.device!==device)throw Error('reminder not registered on this device');
+   if(current.lastTest&&n-current.lastTest<MIN)throw Error('reminder test limited');
+   return {...current,lastTest:n};
+  });
+  try{await send(row,'test');return {test:'accepted'};}
+  catch(e){
+   if(e.statusCode===404||e.statusCode===410){
+    await store.edit(id,current=>current?.device===device&&current.lastTest===n?null:current);
+    return {test:'expired'};
+   }
+   return {test:'failed'};
+  }
+ }
  async function info(s,request){
   const row=await store.read(key(s)),endpoint=request?.endpoint;
   const matched=row&&typeof endpoint==='string'&&endpoint.length<=2048&&row.device===marker(endpoint);
@@ -71,7 +89,7 @@ function createReminders({store,push,origin,now=Date.now}){
   }));
   return {sent:results.filter(Boolean).length};
  }
- return {publicKey,info,enable,disable,run};
+ return {publicKey,info,enable,disable,sendTest,run};
 }
 function reminderStore(sql){
  function readWith(q,bucket,id){return q`SELECT CAST(payload AS Utf8) AS value FROM family_records WHERE bucket=${bucket} AND record_key=${id}`.then(([[r]=[]])=>r?JSON.parse(r.value):null);}

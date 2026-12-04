@@ -22,12 +22,16 @@ test('opt-in sends immediate test, then once per Moscow day; disable stops deliv
  assert.equal((await r.enable(kid,request)).test,'unchanged');
  assert.equal((await r.info(kid,{endpoint:sub('other').endpoint})).otherDevice,true);
  await assert.rejects(()=>r.enable(kid,{...request,subscription:sub('other')}),/other|already selected/);
+ await assert.rejects(()=>r.sendTest(kid,{endpoint:sub('abc').endpoint}),/limited/);
+ now+=60001;
+ await assert.rejects(()=>r.sendTest(kid,{endpoint:sub('other').endpoint}),/not registered/);
+ assert.equal((await r.sendTest(kid,{endpoint:sub('abc').endpoint})).test,'accepted');
  const at=async time=>{now=Date.parse(time);return (await r.run(time)).sent;};
  assert.equal(await at('2026-12-04T12:00:00Z'),0);
  assert.equal(await at('2026-12-05T11:55:00Z'),0);
  assert.equal(await at('2026-12-05T12:00:00Z'),1);
  assert.equal(await at('2026-12-05T12:00:00Z'),0);
- assert.deepEqual(messages.map(x=>x[1]),['test','daily']);
+ assert.deepEqual(messages.map(x=>x[1]),['test','test','daily']);
  await r.disable(kid,{endpoint:sub('abc').endpoint});
  assert.equal(await at('2026-12-06T12:00:00Z'),0);
 });

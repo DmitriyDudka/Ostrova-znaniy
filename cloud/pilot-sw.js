@@ -1,5 +1,5 @@
 'use strict';
-const cacheName='ostrova-pilot-assets-v14';
+const cacheName='ostrova-pilot-assets-v15';
 const allowed=new Set(['/app.js','/family-ui.js','/reminders-ui.js','/appearance.js','/content.js','/olympiads.js','/style.css','/icon.svg','/icon-192.png','/icon-512.png','/island-launch-192.png','/island-launch-512.png']);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -11,7 +11,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  const releaseAsset=u.search==='?v=8'&&['/family-ui.js','/style.css','/app.js','/appearance.js'].includes(u.pathname);
  const currentAsset=u.search==='?v=12'&&['/learning-v9/style.css','/learning-v9/app.js','/family-ui.js'].includes(u.pathname);
- const pushFix=u.pathname==='/reminders-ui.js'&&u.search==='?v=14';
+ const pushFix=u.pathname==='/reminders-ui.js'&&['?v=14','?v=15'].includes(u.search);
  const pushRelease=u.search==='?v=13'&&['/learning-v9/app.js','/family-ui.js'].includes(u.pathname);
  const mobileLayout=u.pathname==='/learning-v9/style.css'&&u.search==='?v=10';
  const compassDeck=u.pathname==='/learning-v9/learning.js'&&u.search==='?v=11';
@@ -28,8 +28,8 @@ self.addEventListener('push',e=>{
  let data;
  try{data=e.data?.json();}catch{return;}
  if(!['test','daily'].includes(data?.type))return;
- e.waitUntil(self.registration.showNotification('Острова знаний',{
-  body:data.type==='test'?'Тестовое напоминание. Всё готово!':'Пора на острова! Выбери одно короткое задание.',
+ e.waitUntil(self.registration.showNotification(data.type==='test'?'Острова знаний · тест':'Острова знаний',{
+  body:'🧭 Пора в новое приключение! Загляни на острова и выбери одно короткое задание.',
   tag:data.type==='test'?'ostrova-test':'ostrova-study',icon:'/icon-192.png',
  }));
 });

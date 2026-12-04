@@ -2,7 +2,7 @@
 (()=>{
  const pad=n=>String(n).padStart(2,'0');
  const options=(n,step=1,selected=0)=>Array.from({length:n},(_,i)=>'<option'+(i*step===selected?' selected':'')+'>'+pad(i*step)+'</option>').join('');
- window.islandsRemindersPanel=()=>'<section class="panel study-reminders"><h2>Напоминания о занятиях</h2><p>Одно короткое уведомление в день на этом устройстве.</p><details id="study-reminders-controls"><summary>Настроить напоминание</summary><p>Время по Москве. По умолчанию каждый день в 15:00.</p><form id="study-reminders-form"><div class="form-row"><label>Часы <select name="hours">'+options(24,1,15)+'</select></label><label>Минуты <select name="minutes">'+options(12,5)+'</select></label></div><div class="form-row"><button type="submit" class="primary">Включить напоминания</button><button type="button" id="disable-study-reminders" class="secondary" hidden>Отключить</button></div></form><p id="study-reminder-status" role="status"></p></details></section>';
+ window.islandsRemindersPanel=()=>'<section class="panel study-reminders"><h2>Напоминания о занятиях</h2><p>Одно короткое уведомление в день на этом устройстве.</p><details id="study-reminders-controls"><summary>Настроить напоминание</summary><p>Время по Москве. По умолчанию каждый день в 15:00.</p><form id="study-reminders-form"><div class="form-row"><label>Часы <select name="hours">'+options(24,1,15)+'</select></label><label>Минуты <select name="minutes">'+options(12,5)+'</select></label></div><div class="form-row"><button type="submit" class="primary">Включить напоминания</button><button type="button" id="test-study-reminder" class="secondary" hidden>Отправить тест</button><button type="button" id="disable-study-reminders" class="secondary" hidden>Отключить</button></div></form><p id="study-reminder-status" role="status"></p></details></section>';
  const key=()=>document.querySelector('#study-reminders-form');
  const msg=text=>{const el=document.querySelector('#study-reminder-status');if(el)el.textContent=text;};
  const supported=()=>Boolean(window.isSecureContext&&'Notification'in window&&'PushManager'in window&&'serviceWorker'in navigator);
@@ -22,6 +22,7 @@
   if(document.activeElement!==form.elements.minutes)form.elements.minutes.value=m;
   form.querySelector('[type=submit]').textContent=value.enabled?'Сохранить время':'Включить напоминания';
   form.querySelector('#disable-study-reminders').hidden=!value.enabled;
+  form.querySelector('#test-study-reminder').hidden=!value.enabled;
  }
  async function info(form){
   update(form,{});
@@ -66,6 +67,19 @@
   finally{button.disabled=false;}
  });
  document.addEventListener('click',async e=>{
+  if(e.target.id==='test-study-reminder'){
+   const button=e.target;button.disabled=true;
+   try{
+    const reg=await registration(),sub=await reg.pushManager.getSubscription();
+    if(!sub){update(key(),{});msg('Включите напоминания на этом телефоне.');return;}
+    const state=await api('sendTest',{endpoint:sub.endpoint});
+    if(state.test==='accepted')msg('Тест отправлен. Проверьте шторку уведомлений Android.');
+    else if(state.test==='expired'){await sub.unsubscribe().catch(()=>{});update(key(),{});msg('Подключение истекло. Нажмите «Включить напоминания», чтобы обновить его.');}
+    else msg('Служба Google пока не приняла тест. Попробуйте через минуту.');
+   }catch(err){msg(err.status===429?'После предыдущего теста ещё не прошла минута.':err.status===409?'Включите напоминания на этом телефоне.':'Не удалось отправить тест.');}
+   finally{button.disabled=false;}
+   return;
+  }
   if(e.target.id!=='disable-study-reminders')return;
   const button=e.target,form=key();button.disabled=true;
   try{

@@ -91,7 +91,7 @@ function createHttpHandler({origin,identity,family,progress,accounts,reminders,p
     if(session?.scope!=='child'||!await family.resolveProgressAccess(child))return response(401,{error:'child sign-in required'});
     const action=path.slice('/api/child/reminders/'.length);
     if(method==='GET'&&action==='key')return response(200,await reminders.publicKey());
-    if(method==='POST'&&['info','enable','disable'].includes(action))return response(200,await reminders[action](session,data(event)));
+    if(method==='POST'&&['info','enable','disable','sendTest'].includes(action))return response(200,await reminders[action](session,data(event)));
    }
    if(path==='/api/child/progress'){
     const s=await family.session(child);
@@ -107,6 +107,8 @@ function createHttpHandler({origin,identity,family,progress,accounts,reminders,p
    if(msg==='login taken'||msg==='account conflict')return response(409,{error:'login taken'});
    if(path==='/api/child/account'&&['invalid login','invalid password'].includes(msg))return response(400,{error:msg});
    if(msg==='reminder device already selected')return response(409,{error:'reminder already set on another device'});
+   if(msg==='reminder not registered on this device')return response(409,{error:'reminder not registered on this device'});
+   if(msg==='reminder test limited')return response(429,{error:'test limited'},{'Retry-After':'60'});
    if(msg==='rate limited')return response(429,{error:'try later'},{'Retry-After':'900'});
    if(msg==='parent required')return response(401,{error:'parent sign-in required'});
    if(msg==='invalid invite'||msg==='child not found'||msg==='not found')return response(404,{error:'not found'});
