@@ -18,11 +18,11 @@ function boot(){
  return {raw,evalJs,node,timers};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
-test('15 distinct lessons per subject, 1 expedition, 10 daily cards; every authored answer is reachable',()=>{
+test('15 distinct lessons per subject, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
  const e=boot().evalJs;
  const lessons=plain(e('LESSONS'));
- assert.equal(lessons.length,101);
- assert.equal(new Set(lessons.map(l=>l.id)).size,101);
+ assert.equal(lessons.length,121);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,121);
  for(const key of ['math','russian','reading','world','english','olympiad'])assert.equal(lessons.filter(l=>l.subject===key).length,15,key);
  for(const key of ['warmup','explorer','challenge'])assert.equal(lessons.filter(l=>l.olympiadLevel===key).length,5,key);
  for(const l of lessons)for(const [i,q] of l.questions.entries()){
@@ -31,7 +31,7 @@ test('15 distinct lessons per subject, 1 expedition, 10 daily cards; every autho
   assert.equal(q.options.filter(a=>a===q.answer).length,1,label);
   assert.equal(q.options.length,new Set(q.options).size,label);
  }
- assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),425);
+ assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),445);
 });
 test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
  const app=boot(),e=app.evalJs;
@@ -98,4 +98,41 @@ test('published preview uses only preview assets and has no registration or prod
  assert.match(page,/noindex, nofollow/);
  assert.doesNotMatch(page,/family-ui\.js|\/child|child-enroll|rel="manifest"/);
  for(const file of page.matchAll(/(?:src|href)="(\/[^"]+)"/g))assert(file[1].startsWith('/preview/'),file[1]);
+});
+
+test('30 compass cards cover every rolling 15 days with two distinct subjects per day',()=>{
+ const {DAILY,previewDailySet}=require('./learning.js');
+ const byId=new Map(DAILY.map(card=>[card.id,card]));
+ assert.equal(byId.size,30);
+ assert.deepEqual(previewDailySet('2026-12-04'),['daily-compass-5','daily-compass-10']);
+ const at=offset=>new Date(Date.UTC(2026,11,5+offset)).toISOString().slice(0,10);
+ for(let offset=0;offset<46;offset++){
+  const ids=[];
+  for(let d=offset;d<offset+15;d++){
+   const pair=previewDailySet(at(d));
+   assert.equal(pair.length,2);
+   assert.notEqual(byId.get(pair[0]).kind,byId.get(pair[1]).kind);
+   ids.push(...pair);
+  }
+  assert.equal(new Set(ids).size,30);
+ }
+});
+
+test('all compass exercises work on both correct and incorrect answers',()=>{
+ for (const correct of [true,false]){
+  const {evalJs:e}=boot();
+  for(let i=0;i<15;i++){
+   const day=new Date(Date.UTC(2026,11,5+i)).toISOString().slice(0,10);
+   // Supply only the confirmed pair for the current fixture day.
+   const ids=plain(e('previewDailySet('+JSON.stringify(day)+')'));
+   e('previewAllowedDaily=id=>'+JSON.stringify(ids)+'.includes(id);');
+   for(const id of ids){
+    const l=JSON.stringify(id);
+    e('start('+l+');');
+    assert.equal(e('state.active.id'),id);
+    e('var q=DAILY.find(l=>l.id==='+l+').questions[0]; answer(q.options.findIndex(x=>'+(correct?'x===q.answer':'x!==q.answer')+')); next();');
+    assert.equal(e('lastResult.score'),correct?1:0);
+   }
+  }
+ }
 });

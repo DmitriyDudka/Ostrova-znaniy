@@ -12,11 +12,11 @@ def change(s, old,new):
  return s.replace(old,new,1)
 if family:
  base=load('cloud/study.html')
- base=base.replace('/style.css?v=8','/learning-v9/style.css')
+ base=base.replace('/style.css?v=8','/learning-v9/style.css?v=10')
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=9"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/family-ui.js?v=9"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')

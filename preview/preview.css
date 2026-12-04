@@ -52,3 +52,48 @@ html[data-theme="night"] .preview-compass.panel { background: radial-gradient(el
 @media(min-width:631px) {
  .preview-features:has(>.panel:nth-child(2):last-child) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Keep portrait cards inside their grid tracks; hide only residual page overflow. */
+@media (orientation: portrait) and (max-width: 650px) {
+  html {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+  body { overflow-x: clip; }
+  body[data-family-page="study"], body:has(.preview-ribbon) {
+    touch-action: pan-y pinch-zoom;
+  }
+  .shell, .workspace, .workspace > main,
+  .dashboard > *, .subjects > *, .side-column > *,
+  .profile-stack > *, .preview-features > *, .panel,
+  .answers > *, .pets-grid > *, .awards-grid > *, .stats-grid > * {
+    min-width: 0;
+  }
+  .dashboard, .profile-stack, .lesson-list, .preview-features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .subjects, .side-column, .answers, .pets-grid, .awards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .subject-top, .subject-bottom, .section-title, .report-row { flex-wrap: wrap; }
+  .subject, .sidecard, .panel, .lesson-row, .quiz, .result, .stat, .pet-card, .award-card {
+    overflow-wrap: anywhere;
+  }
+  .panel input, .panel textarea, .panel select,
+  .panel button, .quiz-actions button, .result a, .result button {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .panel button { white-space: normal; }
+  #preview-reward-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  #preview-reward-form label, #preview-reward-form select {
+    width: 100%;
+    min-width: 0;
+  }
+  #preview-reward-form select { text-overflow: ellipsis; }
+}
