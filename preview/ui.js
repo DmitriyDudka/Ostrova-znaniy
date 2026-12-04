@@ -101,21 +101,67 @@ function previewTreasureCard(){
 function previewExpedition(){
  const l=EXPEDITION;return '<a class="back" href="#home">На острова</a><h1>Экспедиция: '+esc(l.title)+'</h1><p class="subtitle">Пять коротких задач: письмо, счёт, слова, безопасный путь и радио.</p><section class="panel"><h2>Зажги маяк</h2><p>Маяк погас. Прочитай заметку смотрителя, пройди пять испытаний и найди Алый кристалл, чтобы зажечь свет.</p><button class="primary" data-start="'+l.id+'">Начать экспедицию</button></section>'+previewChestPanel();
 }
+let previewCompassSpin=null,previewCompassReveal=null;
+const previewCompassSubjects=['math','russian','reading','world','english'];
+const previewCompassGlyphs=['＋','А','✎','❋','EN'];
 function previewDrawn(m,day){return Math.min(2,Math.max(0,Number(m.daily?.[day])||0));}
+function previewCompassIcon(angle){
+ return `<svg class="compass-dial" viewBox="0 0 180 180" aria-hidden="true" focusable="false">
+  <circle cx="90" cy="90" r="76" class="compass-ring"/>
+  <circle cx="90" cy="90" r="64" class="compass-inner"/>
+  <circle cx="90" cy="90" r="54" class="compass-track"/>
+  ${previewCompassGlyphs.map((g,i)=>{const a=i*Math.PI*2/5;return `<text x="${90+Math.sin(a)*56}" y="${90-Math.cos(a)*56+4}">${g}</text>`;}).join('')}
+  <g class="compass-needle" style="--needle-angle:${angle}deg">
+   <path d="M90 48 104 91 90 99 76 91Z" fill="#f55a73"/>
+   <path d="M90 132 76 91 90 83 104 91Z" fill="#8864dc"/>
+   <path d="M90 49 87 92 76 91Z" fill="#ff9da7"/>
+   <circle cx="90" cy="90" r="7" class="compass-hub"/>
+  </g>
+ </svg>`;
+}
 function previewDailyPage(){
- const m=previewMeta(),day=today(),ids=previewDailySet(day),n=previewDrawn(m,day);
- const l=ids.slice(0,n).map(id=>DAILY.find(x=>x.id===id));
- return '<a class="back" href="#home">На острова</a><h1>Компас дня 🧭</h1><p class="subtitle">Два сюрприза по разным предметам. Пропускать дни можно: ничего не сгорает.</p><section class="panel preview-compass"><h2>Открыто сегодня: '+n+' из 2</h2>'+(n<2?'<button class="primary" data-action="preview-spin">Повернуть компас</button>':'<p>На сегодня всё. Можно сделать перерыв, а основные уроки остаются открыты.</p>')+'</section>'+l.map(x=>'<article class="lesson-row"><div class="info"><h3>'+esc(x.title)+'</h3><p>'+esc(SUBJECTS.find(s=>s.id===x.kind)?.name??'Бонус')+' · '+(state.completed[x.id]?.last===day?'Сделано сегодня':'Короткое задание')+'</p></div><button class="secondary" data-start="'+x.id+'">'+(state.completed[x.id]?.last===day?'Повторить':'Открыть')+'</button></article>').join('');
+ const m=previewMeta(),day=today(),ids=previewDailySet(day),n=previewDrawn(m,day),busy=previewCompassSpin?.day===day;
+ const recent=previewCompassReveal?.day===day?previewCompassReveal.id:null;
+ const cards=ids.slice(0,busy?previewCompassSpin.index:n).map(id=>DAILY.find(x=>x.id===id));
+ const pointer=busy?previewCompassSpin.id:ids[n-1];
+ const stop=previewCompassSubjects.indexOf(DAILY.find(x=>x.id===pointer)?.kind);
+ const angle=stop<0?0:stop*72;
+ const status=busy?'Компас выбирает задание…':recent?'Выпало задание: '+DAILY.find(l=>l.id===recent).title+'.'+(n>=2?' Это второй сюрприз на сегодня.':''):n>=2?'На сегодня всё. Можно сделать перерыв, а основные уроки остаются открыты.':'Нажми на компас, чтобы открыть задание.';
+ const disabled=busy||n>=2;
+ return '<a class="back" href="#home">На острова</a><h1>Компас дня 🧭</h1><p class="subtitle">Два коротких сюрприза по разным предметам. Пропускать дни можно: ничего не сгорает.</p>'+
+ '<section class="panel preview-compass'+(busy?' compass-spinning':'')+'"><h2>Открыто сегодня: '+(busy?previewCompassSpin.index:n)+' из 2</h2>'+
+ '<button type="button" class="compass-button" data-action="preview-spin"'+(disabled?' disabled':'')+' aria-label="Повернуть компас">'+previewCompassIcon(angle)+'<span>'+ (busy?'Крутится…':n>=2?'Два задания открыты':'Повернуть компас')+'</span></button>'+
+ '<p class="compass-status" role="status" aria-live="polite">'+esc(status)+'</p></section>'+
+ cards.map(x=>{const fresh=x.id===recent;return '<article class="lesson-row compass-card'+(fresh?' compass-card-reveal':'')+'"><div class="info">'+(fresh?'<p class="compass-new">ТВОЁ НОВОЕ ЗАДАНИЕ</p>':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(SUBJECTS.find(s=>s.id===x.kind)?.name??'Бонус')+' · '+(state.completed[x.id]?.last===day?'Сделано сегодня':'Короткое задание')+'</p></div><button class="secondary" data-start="'+x.id+'">'+(state.completed[x.id]?.last===day?'Повторить':'Открыть')+'</button></article>';}).join('');
 }
 function previewSpin(){
- const m=previewMeta(),day=today(),n=previewDrawn(m,day);if(n>=2)return;
- m.daily={[day]:n+1};if(previewStore(m))render(false);
+ const m=previewMeta(),day=today(),n=previewDrawn(m,day);
+ if(previewCompassSpin||n>=2)return false;
+ const spin={day,index:n,id:previewDailySet(day)[n]};
+ // Reserve the draw before animation, even if the user closes or reloads the page.
+ m.daily={[day]:n+1};if(!previewStore(m))return false;
+ previewCompassReveal=null;previewCompassSpin=spin;render(false);
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ setTimeout(()=>{
+  if(previewCompassSpin!==spin)return;
+  previewCompassSpin=null;
+  if(today()===spin.day)previewCompassReveal=spin;
+  if(location.hash==='#compass')render(false);
+ },reduced?80:1460);
+ return true;
 }
-function previewAllowedDaily(id,day,m){return previewDailySet(day).slice(0,previewDrawn(m,day)).includes(id);}
+function previewAllowedDaily(id,day,m){
+ return previewDailySet(day).slice(0,previewCompassSpin?.day===day?previewCompassSpin.index:previewDrawn(m,day)).includes(id);
+}
+function previewQaResetCompass(){
+ if(previewCompassSpin)return;
+ const m=previewMeta();delete m.daily;previewCompassReveal=null;
+ if(previewStore(m)){location.hash='#compass';render();}
+}
 function previewRouteFor(l){return l.subject==='expedition'?'#expedition':l.subject==='daily'?'#compass':'#subject/'+l.subject;}
 function previewLab(){
  return '<h1>Проверка занятий</h1><p class="subtitle">Можно открыть любой урок без ожидания или оплаты. Результаты не попадают в профиль Софии.</p>'+
  SUBJECTS.map(s=>'<details class="panel"><summary>'+esc(s.name)+' · 15 занятий</summary>'+LESSONS.filter(l=>l.subject===s.id).map(l=>'<div class="report-row"><b>'+esc(l.title)+'</b><button class="secondary" data-start="'+l.id+'">Открыть</button></div>').join('')+'</details>').join('')+
- '<p><a class="secondary" href="#expedition">Проверить экспедицию</a> <a class="secondary" href="#compass">Проверить компас</a></p>';
+ '<p><a class="secondary" href="#expedition">Проверить экспедицию</a> <a class="secondary" href="#compass">Проверить компас</a> <button type="button" class="secondary" data-action="preview-qa-reset-compass">Сбросить прокруты для теста</button></p>';
 }
 function previewHomeCards(){return '<section class="preview-features"><a class="panel" href="#expedition"><strong>🗺️ Маяк в тумане</strong><span>Экспедиция и сундук</span></a><a class="panel" href="#compass"><strong>🧭 Компас дня</strong><span>Два коротких сюрприза</span></a><a class="panel" href="#lab"><strong>🧪 Проверка занятий</strong><span>Открыть любой урок</span></a></section>';}

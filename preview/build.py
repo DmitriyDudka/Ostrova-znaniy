@@ -68,7 +68,7 @@ s=change(s,'${studyPanel()}${window.islandsAppearance','${previewFamilyPanel()}$
 s=change(s,"page==='parent'?parent():page==='profile'", "page==='parent'?parent():page==='lab'?previewLab():page==='expedition'?previewExpedition():page==='compass'?previewDailyPage():page==='profile'")
 i=s.index("case 'hint':")
 j=s.index("case 'hatch':",i)
-s=s[:i]+"""case 'hint':previewHint();break;case 'preview-audio':previewSpeak();break;case 'preview-chest':previewChestOpen();break;case 'preview-redeem':previewAcceptReward();break;case 'preview-spin':previewSpin();break;"""+s[j:]
+s=s[:i]+"""case 'hint':previewHint();break;case 'preview-audio':previewSpeak();break;case 'preview-chest':previewChestOpen();break;case 'preview-redeem':previewAcceptReward();break;case 'preview-spin':previewSpin();break;case 'preview-qa-reset-compass':previewQaResetCompass();break;"""+s[j:]
 s=change(s,"document.addEventListener('submit',e=>{if(e.target.id==='number-answer')","""document.addEventListener('submit',e=>{if(e.target.id==='preview-reward-form'){e.preventDefault();const m=previewMeta(),v=e.target.elements.reward.value;if(v==='')delete m.reward;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);if(previewStore(m)){render(false);toast('Награда выбрана.');}return;}if(e.target.id==='number-answer')""")
 s=change(s,"if(!window.islandsPilotChildId&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineStatus()).catch(()=>{});","")
 i=s.index('async function offlineStatus()');j=s.index("document.addEventListener('click'",i)

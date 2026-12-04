@@ -23,3 +23,29 @@ html[data-theme="night"] .preview-ribbon { color: #faefff; background: #49335f; 
 .ruby-stage { background: radial-gradient(ellipse, #ffdbe5 0, #f6d3e966 45%, transparent 71%); margin: 12px auto 6px; }
 .ruby-stage .expedition-ruby { width: 139px; height: 139px; }
 html[data-theme="night"] .ruby-stage { background: radial-gradient(ellipse, #9b426f 0, #68195955 45%, transparent 71%); }
+
+.preview-compass { text-align: center; background: radial-gradient(ellipse at top, var(--control-selected), var(--control-card) 68%); }
+html[data-theme="night"] .preview-compass.panel { background: radial-gradient(ellipse at top, #462e66, #272138 72%); }
+.compass-button { display: grid; justify-items: center; gap: 6px; margin: 9px auto 2px; padding: 6px 18px 12px; border: 0; border-radius: 22px; background: transparent; color: var(--control-accent); font-weight: 800; }
+.compass-button:not(:disabled):hover { background: var(--control-surface); }
+.compass-button:not(:disabled):active .compass-dial { scale: .97; }
+.compass-dial { width: min(184px,55vw); height: auto; overflow: visible; filter: drop-shadow(0 9px 14px #5e49913d); }
+.compass-ring { fill: var(--control-selected); stroke: var(--control-accent); stroke-width: 3; }
+.compass-inner { fill: var(--control-card); stroke: var(--control-line); stroke-width: 1.7; }
+.compass-track { fill: none; stroke: var(--control-line); stroke-width: 1.4; stroke-dasharray: 1 4; }
+.compass-dial text { fill: var(--control-accent); text-anchor: middle; font: 750 13px system-ui,sans-serif; }
+.compass-hub { fill: var(--control-card); stroke: var(--control-accent); stroke-width: 2; }
+.compass-needle { transform-origin: 90px 90px; transform: rotate(var(--needle-angle)); }
+.compass-spinning .compass-needle { animation: compass-turn 1.42s cubic-bezier(.11,.68,.16,.99) both; }
+@keyframes compass-turn {
+ from { transform: rotate(calc(var(--needle-angle) - 1090deg)); }
+ to { transform: rotate(var(--needle-angle)); }
+}
+.compass-button + .compass-status { min-height: 2.7em; margin: 8px 0 0; }
+.compass-card { margin-bottom: 12px; }
+.compass-card-reveal { border: 2px solid var(--control-accent); box-shadow: 0 12px 28px #7252ad24; animation: compass-arrive .4s cubic-bezier(.2,.76,.28,1) both; }
+.compass-card .compass-new { color: var(--control-accent); font-weight: 800; font-size: 11px; letter-spacing: .08em; margin: 0 0 5px; }
+@keyframes compass-arrive {
+ from { opacity: 0; transform: translateY(13px) scale(.975); }
+ to { opacity: 1; transform: translateY(0) scale(1); }
+}

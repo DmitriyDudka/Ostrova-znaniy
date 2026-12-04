@@ -8,14 +8,14 @@ const dir=process.env.ISLANDS_PREVIEW_BUILD;
 if(!dir)throw Error('Set ISLANDS_PREVIEW_BUILD to the output of preview/build.py');
 const files=['content','olympiads','extra-content','learning','ui','app'];
 function boot(){
- const raw=new Map(),disposed=new Map(),empty=()=>({textContent:'',innerHTML:'',hidden:false,setAttribute(){},addEventListener(){},replaceChildren(){},showModal(){this.open=true;},focus(){},classList:{add(){},remove(){},toggle(){}}});
+ const raw=new Map(),disposed=new Map(),timers=[],empty=()=>({textContent:'',innerHTML:'',hidden:false,setAttribute(){},addEventListener(){},replaceChildren(){},showModal(){this.open=true;},focus(){},classList:{add(){},remove(){},toggle(){}}});
  const node=(sel)=>{if(!disposed.has(sel))disposed.set(sel,empty());return disposed.get(sel);};
  const context=vm.createContext({window:{scrollTo(){},addEventListener(){},islandsAppearance:{profile:()=>({surname:'',schoolName:'',hobbies:'',photo:''}),theme:()=> 'system'}},document:{querySelector:node,querySelectorAll:()=>[],getElementById:id=>node('#'+id),addEventListener(){}},
   localStorage:{getItem:k=>raw.get(k)??null,setItem(k,v){raw.set(k,v);}},location:{hash:'#home',protocol:'https:'},confirm:()=>true,addEventListener(){},
-  setTimeout:()=>0,clearTimeout(){},URL,console});
+  setTimeout:(f,ms)=>{timers.push({f,ms});return timers.length;},clearTimeout(){},URL,console});
  const evalJs=s=>vm.runInContext(s,context);
  for(const f of files)evalJs(fs.readFileSync(join(dir,f+'.js'),'utf8'));
- return {raw,evalJs,node};
+ return {raw,evalJs,node,timers};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
 test('15 distinct lessons per subject, 1 expedition, 10 daily cards; every authored answer is reachable',()=>{
@@ -59,7 +59,15 @@ test('daily compass persists two different subjects and refuses a third or undea
  const ids=plain(e('previewDailySet(today())'));
  assert.notEqual(e('DAILY.find(x=>x.id==='+JSON.stringify(ids[0])+').kind'),e('DAILY.find(x=>x.id==='+JSON.stringify(ids[1])+').kind'));
  e('start('+JSON.stringify(ids[0])+')');assert.equal(e('state.active'),null);
- e('previewSpin();previewSpin();previewSpin()');
+ e("location.hash='#compass';previewSpin();previewSpin();");
+ assert.equal(e('previewDrawn(previewMeta(),today())'),1,'only one draw while animating');
+ assert.match(e('previewDailyPage()'),/compass-spinning/);
+ assert.doesNotMatch(e('previewDailyPage()'),/data-start="daily-compass-/);
+ assert.equal(e('previewAllowedDaily(previewDailySet(today())[0],today(),previewMeta())'),false);
+ app.timers.find(t=>t.ms===1460).f();
+ assert.match(e('previewDailyPage()'),/compass-card-reveal/);
+ e('previewSpin()');app.timers.filter(t=>t.ms===1460).at(-1).f();
+ assert.equal(e('previewSpin()'),false);
  assert.equal(e('previewDrawn(previewMeta(),today())'),2);
  assert.equal(e('previewDrawn(previewMeta(),"2040-01-02")'),0);
  for(const id of ids){
@@ -67,6 +75,9 @@ test('daily compass persists two different subjects and refuses a third or undea
   assert.equal(e('lastResult.score'),1);
  }
  assert.equal(e('done()'),0);
+ e('previewStore({...previewMeta(),rewardOpened:true});previewQaResetCompass()');
+ assert.equal(e('previewDrawn(previewMeta(),today())'),0);
+ assert.equal(e('previewMeta().rewardOpened'),true);
 });
 test('profile stack is contiguous and an expedition reward is only redeemable once',()=>{
  const app=boot(),e=app.evalJs;
