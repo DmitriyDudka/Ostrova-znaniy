@@ -80,3 +80,25 @@ test('rate limit applies before costly key derivation',async()=>{
  for(let i=0;i<8;i++)await assert.rejects(accounts.signIn({login:'unknown',password:pw},'192.0.2.1'),/bad credentials/);
  await assert.rejects(accounts.signIn({login:'unknown',password:pw},'192.0.2.2'),/rate limited/);
 });
+test('email addresses and Cyrillic nicknames can open a pre-existing learner profile',async()=>{
+ const password='Мой пароль!🧭 987';
+ for(const [supplied,canonical] of [['Pilot+Courses@Example.Test','pilot+courses@example.test'],['Островок25','островок25'],['User@пример.рф','user@xn--e1afmkfd.xn--p1ai']]){
+  const {request:r,credentials}=fixture();
+  assert.equal((await r('/api/child/profile',{name:'Тест',school:''},a)).statusCode,200);
+  assert.equal((await r('/api/child/account',{login:supplied,password},a)).statusCode,201);
+  assert(credentials.has(canonical));
+  const reentry=await r('/api/child/login',{login:canonical,password});
+  assert.equal(reentry.statusCode,200);
+  assert.equal(JSON.parse((await r('/api/child/profile',undefined,b)).body).profile.name,'Тест');
+ }
+});
+test('registration reports the field that needs fixing without disclosing a password',async()=>{
+ const {request:r}=fixture();
+ for(const [login,password,expected] of [['no@@example.test',pw,'invalid login'],['space here',pw,'invalid login'],['demo','short','invalid password']]){
+  const answer=await r('/api/child/account',{login,password},a);
+  assert.equal(answer.statusCode,400);
+  assert.equal(JSON.parse(answer.body).error,expected);
+ }
+ assert.equal((await r('/api/child/account',{login:'demo',password:pw},a)).statusCode,201);
+ assert.equal(JSON.parse((await r('/api/child/account',{login:'other',password:pw},a)).body).error,'account configured');
+});

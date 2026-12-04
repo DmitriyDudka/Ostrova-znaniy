@@ -9,9 +9,9 @@
  async function openStudy(){await showForMinimum();try{sessionStorage.setItem('islands-opened-from-child',String(Date.now()));}catch{}location.replace('/study');}
  const status=document.getElementById('family-status');
  const help=message=>{if(status)status.textContent=message;};
- async function api(path,body){
-  const r=await fetch(path,{cache:'no-store',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{}),...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
-  if(!r.ok){const error=new Error('request failed');error.status=r.status;throw error;}
+ async function api(path,body,timeout=12000){
+  const r=await fetch(path,{cache:'no-store',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(timeout)}:{}),...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+  if(!r.ok){const error=new Error('request failed');error.status=r.status;try{error.code=(await r.json()).error;}catch{}throw error;}
   return r.json();
  }
  if(page==='parent'){
@@ -65,8 +65,9 @@
   retry.addEventListener('click',()=>checkSession());
   loginForm.addEventListener('submit',async e=>{
    e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
+   if(!f.elements.login.value.trim()||!f.elements.password.value){help('Введи логин или почту и пароль.');return;}
    b.disabled=true;help('Входим…');
-   try{await api('/api/child/login',{login:f.elements.login.value,password:f.elements.password.value});f.reset();await openStudy();}
+   try{await api('/api/child/login',{login:f.elements.login.value,password:f.elements.password.value},22000);f.reset();await openStudy();}
    catch(err){help(err.status===429?'Слишком много попыток. Попробуй через 15 минут.':err.status===503?'Сервис временно недоступен.':'Проверь логин и пароль.');}
    finally{b.disabled=false;}
   });
@@ -100,15 +101,31 @@
    accountForm.hidden=configured; logout.hidden=!configured;
    if(configured)accountStatus.textContent='Для этого профиля настроен вход по логину и паролю.';
   }catch{accountStatus.textContent='Не удалось проверить настройки входа.';}
+  const accountFeedback=document.getElementById('account-feedback')??accountStatus;
   accountForm.addEventListener('submit',async e=>{
    e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');
-   b.disabled=true;
+   const loginField=f.elements.login,passField=f.elements.password;
+   loginField.removeAttribute('aria-invalid');passField.removeAttribute('aria-invalid');
+   const login=loginField.value.trim(),password=passField.value;
+   function invalid(input,message){input.setAttribute('aria-invalid','true');accountFeedback.textContent=message;}
+   if(login.length<3){invalid(loginField,'Введи адрес почты или придумай логин от 3 символов.');return;}
+   if([...password].length<12){invalid(passField,'Пароль должен быть не короче 12 символов.');return;}
+   if(new TextEncoder().encode(password).length>256){invalid(passField,'Пароль слишком длинный. Сделай его короче.');return;}
+   b.disabled=true;accountFeedback.textContent='Сохраняем вход…';
    try{
-    await api('/api/child/account',{login:f.elements.login.value,password:f.elements.password.value});
+    await api('/api/child/account',{login,password},22000);
     f.reset();f.hidden=true;logout.hidden=false;
-    accountStatus.textContent='Вход настроен. На другом устройстве используй тот же логин и пароль.';
-   }catch(err){accountStatus.textContent=err.status===409?'Логин занят или для профиля уже настроен вход.':err.status===429?'Слишком много попыток. Попробуй через 15 минут.':'Не удалось настроить вход. Проверь логин и пароль.';}
-   finally{b.disabled=false;}
+    accountStatus.textContent='Вход настроен. На другом устройстве используй тот же логин или почту и пароль.';
+   }catch(err){
+    if(err.code==='account configured'){
+     f.reset();f.hidden=true;logout.hidden=false;accountStatus.textContent='Вход для этого профиля уже настроен. Используй прежний логин и пароль.';
+    }else if(err.status===409)invalid(loginField,'Этот логин уже занят. Попробуй другой.');
+    else if(err.code==='invalid login')invalid(loginField,'Проверь адрес почты или используй в логине буквы, цифры, точку, дефис или подчёркивание. Без пробелов.');
+    else if(err.code==='invalid password')invalid(passField,'Пароль должен быть не короче 12 символов. Попробуй другой пароль.');
+    else if(err.status===429)accountFeedback.textContent='Слишком много попыток. Попробуй через 15 минут.';
+    else if(err.status===401)accountFeedback.textContent='Вход истёк. Зайди в этот профиль снова и повтори.';
+    else accountFeedback.textContent='Не удалось подтвердить сохранение. Проверь интернет и попробуй ещё раз.';
+   }finally{b.disabled=false;}
   });
   logout.addEventListener('click',async()=>{
    if(locked||pendingProfile){accountStatus.textContent='Подожди завершения синхронизации перед выходом.';return;}
@@ -155,7 +172,7 @@
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src='/app.js?v=6';
+  const script=document.createElement('script');script.src='/app.js?v=7';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

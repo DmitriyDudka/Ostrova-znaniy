@@ -1,13 +1,26 @@
 'use strict';
 const {randomBytes,scrypt,timingSafeEqual,createHash}=require('node:crypto');
 const {promisify}=require('node:util');
+const {domainToASCII}=require('node:url');
 const derive=promisify(scrypt);
 const dummy=Buffer.from('f8a53ac264f643ff9475d2505e3d9234','hex');
 const hashed=x=>createHash('sha256').update(x).digest('base64url');
 const loginName=x=>{
- if(typeof x!=='string')throw Error('invalid login');
- const v=x.trim().toLowerCase();
- if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(v))throw Error('invalid login');
+ if(typeof x!=='string'||x.length>254)throw Error('invalid login');
+ const v=x.trim().normalize('NFKC').toLowerCase();
+ if(v.includes('@')){
+  const parts=v.split('@');
+  if(parts.length!==2)throw Error('invalid login');
+  const [local,domain]=parts;
+  // Accept ordinary email spellings and internationalized domains, not display-name syntax.
+  if(!local||Buffer.byteLength(local)>64||!/[\p{L}\p{N}]/u.test(local)||!(/^[\p{L}\p{N}.!#$%&'*+/=?^_`{|}~-]+$/u.test(local))||local.startsWith('.')||local.endsWith('.')||local.includes('..'))throw Error('invalid login');
+  if(!/^[\p{L}\p{N}.\-]+$/u.test(domain))throw Error('invalid login');
+  const ascii=domainToASCII(domain);
+  const segments=ascii.split('.');
+  if(segments.length<2||!segments.every(s=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))||Buffer.byteLength(local+'@'+ascii)>254)throw Error('invalid login');
+  return local+'@'+ascii;
+ }
+ if(!/^[\p{L}\p{N}][\p{L}\p{N}._-]{2,63}$/u.test(v)||Buffer.byteLength(v)>128)throw Error('invalid login');
  return v;
 };
 function passwordValue(x){
@@ -31,7 +44,7 @@ function createAccounts({store,family,now=Date.now,deriveKey=kdf}){
   const s=await child(token);
   const login=loginName(input.login),password=passwordValue(input.password);
   const salt=randomBytes(16);
-  if(await store.hasAccount(s.familyId,s.childId))throw Error('account conflict');
+  if(await store.hasAccount(s.familyId,s.childId))throw Error('account configured');
   if(!await store.countAttempt('enroll',hashed(s.familyId+':'+s.childId),now(),5))throw Error('rate limited');
   const key=await deriveKey(password,salt);
   await store.bindAccount({familyId:s.familyId,childId:s.childId,login,salt:salt.toString('base64url'),key:key.toString('base64url')});

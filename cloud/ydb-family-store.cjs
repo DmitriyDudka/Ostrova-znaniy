@@ -41,7 +41,8 @@ function createYdbFamilyStore(sql){
   readAccount:login=>read(sql,'credentials',login),
   bindAccount:row=>sql.transaction(async tx=>{
    const bound=binding(row.familyId,row.childId);
-   if(await read(tx,'credentials',row.login)||await read(tx,'credential-bindings',bound))throw Error('account conflict');
+   if(await read(tx,'credential-bindings',bound))throw Error('account configured');
+   if(await read(tx,'credentials',row.login))throw Error('login taken');
    await put(tx,'credentials',row.login,row);
    await put(tx,'credential-bindings',bound,{login:row.login});
   }),

@@ -96,7 +96,9 @@ function createHttpHandler({origin,identity,family,progress,accounts,providerNam
   }catch(error){
    const msg=error?.message??'';
    if(msg==='child required'||msg==='bad credentials')return response(401,{error:'sign-in required'});
-   if(msg==='account conflict')return response(409,{error:'account conflict'});
+   if(msg==='account configured')return response(409,{error:'account configured'});
+   if(msg==='login taken'||msg==='account conflict')return response(409,{error:'login taken'});
+   if(path==='/api/child/account'&&['invalid login','invalid password'].includes(msg))return response(400,{error:msg});
    if(msg==='rate limited')return response(429,{error:'try later'},{'Retry-After':'900'});
    if(msg==='parent required')return response(401,{error:'parent sign-in required'});
    if(msg==='invalid invite'||msg==='child not found'||msg==='not found')return response(404,{error:'not found'});
