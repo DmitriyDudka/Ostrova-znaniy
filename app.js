@@ -1,5 +1,5 @@
 'use strict';
-const KEY='islands-Anna-v1';
+const KEY=window.islandsPilotChildId?'islands-child-'+window.islandsPilotChildId:'islands-Anna-v1';
 const PETS=[['Луми','🦊','Лисёнок солнечных полян'],['Мята','🐰','Хранительница лесных троп'],['Капля','🐳','Исследовательница океана'],['Искра','🐲','Дракончик смелых идей'],['Пиксель','🐼','Любитель сложных загадок'],['Соня','🦉','Мудрая читательница'],['Персик','🦁','Друг отважных путешественников'],['Звёздочка','🦄','Хранительница всех островов']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -41,7 +41,7 @@ function mergeProgress(local,incoming){
 }
 let state=empty(),storageOK=true,lastResult=null;
 try{const raw=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}catch(e){storageOK=false}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;toast('Не удалось сохранить прогресс. Скачайте копию в разделе «Родителям».')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;window.islandsProgressChanged?.()}catch(e){storageOK=false;toast('Не удалось сохранить прогресс. Скачайте копию в разделе «Родителям».')}}
 const done=()=>Object.keys(state.completed).length;
 const stars=()=>LESSONS.reduce((sum,l)=>sum+(state.completed[l.id]?Math.ceil(state.completed[l.id].best/l.questions.length*3):0),0);
 function streak(){let d=new Date();if(!state.days[today()]?.length)d.setDate(d.getDate()-1);let n=0;for(let i=0;i<3660;i++){const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');if(!state.days[k]?.length)break;n++;d.setDate(d.getDate()-1)}return n}
@@ -92,10 +92,19 @@ document.addEventListener('change',async e=>{
    toast('Не удалось сохранить объединённый прогресс. Исходный прогресс не изменён.');
    return;
   }
-  state=merged;storageOK=true;lastResult=null;render(false);toast('Прогресс объединён');
+  state=merged;storageOK=true;lastResult=null;render(false);window.islandsProgressChanged?.();toast('Прогресс объединён');
  }catch(error){toast('Не удалось загрузить: нужен файл прогресса Островов знаний.')}
  finally{input.value=''}
 });
 document.querySelector('#close-reward').addEventListener('click',()=>document.querySelector('#reward').close());window.addEventListener('hashchange',()=>render());window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{state=validate(JSON.parse(e.newValue));render(false)}catch(error){}}});
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineStatus()).catch(()=>{});
+if(window.islandsPilotChildId){
+ window.islandsReadProgress=()=>state;
+ window.islandsApplyCloudProgress=remote=>{
+  const merged=mergeProgress(state,{...remote,name:state.name,school:state.school,history:[]});
+  if(JSON.stringify(merged)===JSON.stringify(state))return;
+  localStorage.setItem(KEY,JSON.stringify(merged));state=merged;
+  if(!state.active)render(false);
+ };
+}
+if(!window.islandsPilotChildId&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offlineStatus()).catch(()=>{});
 render();if(!storageOK)setTimeout(()=>toast('Не удалось прочитать сохранение. Проверьте раздел «Родителям».'),500);
