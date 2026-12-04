@@ -32,11 +32,22 @@
  }
  async function avatarFile(file){
   if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>12*1024*1024)throw Error('Invalid image');
-  const url=URL.createObjectURL(file);
+  let source;
+  if(typeof createImageBitmap==='function'){
+   try{source=await createImageBitmap(file);}catch{}
+  }
+  if(!source){
+   const data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Invalid photo'));
+    reader.readAsDataURL(file);
+   });
+   if(typeof data!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('Invalid photo');
+   source=new Image();source.src=data;await source.decode();
+  }
   try{
-   const source=new Image();source.src=url;await source.decode();
-   const {naturalWidth:w,naturalHeight:h}=source;
-   if(!w||!h||w*h>60000000)throw Error('Invalid image size');
+   const w=source.naturalWidth??source.width,h=source.naturalHeight??source.height;
+   if(!w||!h||w*h>48000000)throw Error('Invalid image size');
    const canvas=document.createElement('canvas'),side=Math.min(w,h);
    canvas.width=canvas.height=288;
    const ctx=canvas.getContext('2d',{alpha:false});
@@ -45,7 +56,7 @@
    const photo=canvas.toDataURL('image/jpeg',0.76);
    if(!photoPattern.test(photo)||photo.length>120000)throw Error('Photo too large');
    return photo;
-  }finally{URL.revokeObjectURL(url);}
+  }finally{source.close?.();}
  }
  window.islandsAppearance={
   theme:()=>mode,

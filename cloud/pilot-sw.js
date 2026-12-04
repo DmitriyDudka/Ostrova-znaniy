@@ -1,5 +1,5 @@
 'use strict';
-const cacheName='ostrova-pilot-assets-v4';
+const cacheName='ostrova-pilot-assets-v5';
 const allowed=new Set(['/app.js','/family-ui.js','/appearance.js','/content.js','/olympiads.js','/style.css','/icon.svg','/icon-192.png','/icon-512.png']);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -9,7 +9,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 // Never cache cookies, invitations, sign-in callbacks, or personal progress.
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
- const releaseAsset=u.search==='?v=4'&&['/family-ui.js','/style.css','/app.js','/appearance.js'].includes(u.pathname);
+ const releaseAsset=u.search==='?v=5'&&['/family-ui.js','/style.css','/app.js','/appearance.js'].includes(u.pathname);
  if(req.method!=='GET'||u.origin!==self.location.origin||(u.search&&!releaseAsset)||!allowed.has(u.pathname))return;
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName);

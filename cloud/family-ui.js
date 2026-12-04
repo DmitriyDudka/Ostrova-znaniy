@@ -43,7 +43,7 @@
   try{await draw();}catch(e){if(e.status!==401)help('Сервис временно недоступен.');}
  }
  if(page==='child'){
-  const heading=document.getElementById('child-heading-text'),signIn=document.getElementById('child-sign-in');
+  const heading=(document.getElementById('child-heading-text')??document.getElementById('child-heading')),signIn=document.getElementById('child-sign-in');
   const loginForm=document.getElementById('child-login'),retry=document.getElementById('child-retry');
   function reveal(message=''){
    heading.textContent='Вход для ребёнка';
@@ -83,6 +83,7 @@
  if(page==='study'){
   const launch=document.getElementById('study-launch'),shell=document.getElementById('game-shell');
   function loadingError(){
+   if(!launch){if(root)root.textContent='Не удалось открыть игру. Обнови страницу.';return;}
    document.getElementById('study-launch-text').textContent='Не удалось открыть игру';
    document.getElementById('study-retry').hidden=false;
    launch.classList.add('launch-error');
@@ -154,10 +155,10 @@
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   addEventListener('online',sync);
   addEventListener('focus',sync);
-  const script=document.createElement('script');script.src='/app.js?v=4';
+  const script=document.createElement('script');script.src='/app.js?v=5';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
-   sync();await showForMinimum();launch.hidden=true;shell.inert=false;
+   sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;
   };
   script.onerror=loadingError;document.head.append(script);
  }

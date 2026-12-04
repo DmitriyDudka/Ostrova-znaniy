@@ -25,7 +25,7 @@ test('HTML starts with a loading heading and hides the credential form',async()=
  assert.equal(res.statusCode,200);
  assert.match(res.body,/<span id="child-heading-text">Открываем игру…<\/span>/);
  assert.match(res.body,/<section id="child-sign-in" hidden>/);
- assert.match(res.body,/family-ui\.js\?v=4/);
+ assert.match(res.body,/family-ui\.js\?v=5/);
 });
 test('saved session never reveals the form, even while verification is pending',async()=>{
  let finish;
