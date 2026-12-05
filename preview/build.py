@@ -32,7 +32,15 @@ else:
  base=base.replace('<title>Острова знаний</title>','<title>Острова знаний · тестовая версия</title><meta name="robots" content="noindex, nofollow">')
  start=base.index('<script src="content.js">')
  base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
+prefix='/learning-v9/' if family else '/preview/'
+room='/pet-room/' if family else '/preview/pet-room/'
+base=base.replace('<a href="#awards" data-nav="awards">','<a href="'+room+'">✦ <span>Домик Плюши</span></a><a href="#awards" data-nav="awards">',1)
+base=base.replace('<div class="header-stats">','<div class="header-stats"><button type="button" class="sound-toggle" data-island-sound aria-pressed="true">Звук: вкл.</button>',1)
+launch='<script src="/reminders-ui.js?v=15"></script>' if family else '<script src="/preview/app.js"></script>'
+base=base.replace(launch,'<script src="'+prefix+'sound.js?v=16"></script>'+launch,1)
+if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=16')
 put('index.html',base)
+put('sound.js',load('preview/sound.js'))
 put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
 put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
 for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
@@ -68,7 +76,7 @@ s=s[:a]+'''function result(){
  return `<div class="result"><div class="result-icon" aria-hidden="true">${label.min?'🏆':'🌱'}</div><h1>${label.title}</h1>
  <p>Правильных ответов: <b>${r.score} из ${r.total}</b>.</p>
  <p>${label.min?(isExp?'Ты справилась с заданием маяка.':'Ты справилась. Позже попробуй похожую задачу без подсказки.'):'Ниже разберём, с чего лучше начать. Можно попробовать снова.'}</p>
- ${previewOutcome(r,l)}${isExp?previewChestPanel():''}
+ ${previewOutcome(r,l)}${reserveResult()}${isExp?previewChestPanel():''}
  <div><a href="${isDaily?'#compass':isExp?'#expedition':'#home'}" class="primary">${isDaily?'К компасу':isExp?'К маяку':'На острова'}</a>
  <button class="secondary" data-start="${r.id}">Попробовать ещё раз</button></div></div>`;
 }
@@ -111,4 +119,18 @@ const familyAccountSlot=document.getElementById('family-account-slot'), familyAc
  s=s.replace("if(v==='')delete m.reward;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);if(previewStore(m))","if(v==='')m.reward=null;else if(PREVIEW_REWARDS[Number(v)])m.reward=Number(v);m.rewardAt=Date.now();if(previewStore(m))")
 if family:
  s=change(s,'${studyPanel(adviceOpen)}<section','${studyPanel(adviceOpen)}${window.islandsRemindersPanel?.()??""}<section')
+s=change(s,'const old=state.completed[l.id],before=stars();','const old=state.completed[l.id],before=stars(),friendsBefore=new Set(RESERVE_FRIENDS.filter(f=>f.stat()>=f.goal).map(f=>f.id));')
+s=change(s,'wrong:[...a.wrong]};state.active=null','wrong:[...a.wrong],newFriends:RESERVE_FRIENDS.filter(f=>f.stat()>=f.goal&&!friendsBefore.has(f.id)).map(f=>f.id)};state.active=null')
+s=change(s,'<aside class="side-column"><section','<aside class="side-column">${reserveHome()}<section')
+s=s.replace('Все друзья с тобой!','Все 8 яичных питомцев открыты!').replace('из 24 занятий до всей коллекции','из 24 занятий для первых восьми питомцев')
+s=change(s,'<p class="subtitle">Каждые три новых занятия — новый питомец. Собери всех восьмерых!</p>', '<p class="subtitle">За каждые три новых занятия открывается яйцо. Собери первых восьмерых!</p>${reservePanel()}<h2>Коллекция из яиц</h2>')
+s=change(s,"if(b.dataset.pet!==undefined)","if(b.dataset.reserveFriend)return reserveClick('friend',b.dataset.reserveFriend);if(b.dataset.reserveGear)return reserveClick('gear',b.dataset.reserveGear);if(b.dataset.pet!==undefined)")
+s=change(s,"state.selected=i;save();","state.selected=i;if(reserveSelected())reserveSet('friend','');save();")
+s=change(s,"state.selected=state.hatched;state.hatched++;","state.selected=state.hatched;if(reserveSelected())reserveSet('friend','');state.hatched++;")
+s=change(s,"else avatar.textContent=state.selected>=0?PETS[state.selected][1]:state.name[0];","else if(reserveSelected())avatar.innerHTML=reserveArt(reserveSelected());else avatar.textContent=state.selected>=0?PETS[state.selected][1]:state.name[0];")
+s=change(s,"render();if(!storageOK)","\n"+load('preview/reserve.js')+"\nrender();if(!storageOK)")
+s=change(s,"recordStudy('answer',a.choice);if(a.choice===q.answer)","recordStudy('answer',a.choice);window.IslandsSound?.play(a.choice===q.answer?'answer':'retry');if(a.choice===q.answer)")
+s=change(s,"state.active=null;save();location.hash='result';render()","state.active=null;save();window.IslandsSound?.play(previewResult(a.score,l.questions.length).min?'win':'encourage');location.hash='result';render()")
+s=change(s,"case 'preview-audio':previewSpeak();","case 'preview-audio':window.IslandsSound?.cancel();previewSpeak();")
+s=change(s,"document.querySelector('#reward').showModal()","window.IslandsSound?.play('open');document.querySelector('#reward').showModal()")
 put('app.js',s)

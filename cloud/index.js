@@ -48,10 +48,20 @@ exports.handler=async event=>{
   }
   const route=new URL(event.url??event.path??'/', 'https://placeholder.invalid').pathname;
   if(method==='GET'){
+   const petRoute=route.match(/^(\/preview)?\/pet-room(?:\/(room\.css|room\.js|missions\.js|pet-model-three\.js|three-LICENSE\.txt))?\/?$/);
+   if(petRoute){
+    const name=petRoute[2]??'index.html';
+    const prefix=petRoute[1]?'/preview':'';
+    if(!petRoute[2]&&!route.endsWith('/'))return {...body(308,''),headers:{...security,Location:prefix+'/pet-room/'}};
+    const types={html:'text/html',css:'text/css',js:'text/javascript',txt:'text/plain'};
+    const type=types[name.split('.').at(-1)];
+    const asset=file(prefix.slice(1)+(prefix?'/':'')+'pet-room/'+name);
+    return prefix?previewBody(type,asset):body(200,asset,type);
+   }
    if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
-   if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
+   if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance|sound)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
    if(route==='/preview/style.css')return previewBody('text/css',file('preview/style.css'));
-   if(/^\/learning-v9\/(?:app|learning|ui|extra-content|learning-state)\.js$/.test(route))return body(200,file(route.slice(1)),'text/javascript');
+   if(/^\/learning-v9\/(?:app|learning|ui|extra-content|learning-state|sound)\.js$/.test(route))return body(200,file(route.slice(1)),'text/javascript');
    if(route==='/learning-v9/style.css')return body(200,file('learning-v9/style.css'),'text/css');
    if(route==='/preview/icon.svg')return previewBody('image/svg+xml',file('preview/icon.svg'));
    if(route==='/')return body(200,html('Семейная версия','home','<p>Тестовый доступ по приглашению.</p><p><a class="primary" href="/family">Вход для родителя</a> <a class="secondary" href="/child">Вход для ребёнка</a></p>'));

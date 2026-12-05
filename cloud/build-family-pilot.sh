@@ -25,6 +25,22 @@ if [[ -f "$root/preview/build.py" ]]; then
  python3 "$root/preview/build.py" "$release/public/preview"
  python3 "$root/preview/build.py" "$release/public/learning-v9" --family
  cp "$release/public/learning-v9/index.html" "$release/public/study.html"
+ python3 - "$root/preview/pet-room" "$release/public" <<'PYROOM'
+from pathlib import Path
+from shutil import copyfile
+import sys
+src,dst=map(Path,sys.argv[1:])
+for route, mode, study, sound, label in [
+ ('pet-room','family','/study','/learning-v9/sound.js','Гардероб и миссии домика сохраняются на этом устройстве'),
+ ('preview/pet-room','preview','/preview/','/preview/sound.js','Закрытая тестовая копия')
+]:
+ out=dst/route
+ out.mkdir(parents=True,exist_ok=True)
+ html=(src/'index.html').read_text().replace('__ROOM_MODE__',mode).replace('__STUDY_URL__',study).replace('__SOUND_URL__',sound).replace('__ROOM_LABEL__',label)
+ (out/'index.html').write_text(html)
+ for f in ('room.css','room.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
+  copyfile(src/f,out/f)
+PYROOM
 fi
 out="${1:-$PWD/ostrova-android-pilot.zip}"
 [[ "$out" = /* ]] || out="$PWD/$out"

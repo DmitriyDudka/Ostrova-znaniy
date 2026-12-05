@@ -18,20 +18,20 @@ function boot(){
  return {raw,evalJs,node,timers};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
-test('15 distinct lessons per subject, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
+test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
  const e=boot().evalJs;
  const lessons=plain(e('LESSONS'));
- assert.equal(lessons.length,121);
- assert.equal(new Set(lessons.map(l=>l.id)).size,121);
- for(const key of ['math','russian','reading','world','english','olympiad'])assert.equal(lessons.filter(l=>l.subject===key).length,15,key);
- for(const key of ['warmup','explorer','challenge'])assert.equal(lessons.filter(l=>l.olympiadLevel===key).length,5,key);
+ assert.equal(lessons.length,129);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,129);
+ for(const [key,count] of Object.entries({math:17,russian:16,reading:16,world:16,english:16,olympiad:17}))assert.equal(lessons.filter(l=>l.subject===key).length,count,key);
+ for(const [key,count] of Object.entries({warmup:6,explorer:6,challenge:5}))assert.equal(lessons.filter(l=>l.olympiadLevel===key).length,count,key);
  for(const l of lessons)for(const [i,q] of l.questions.entries()){
   const label=l.id+':'+(i+1);
   assert(q.prompt&&q.explanation&&q.answer,label);
   assert.equal(q.options.filter(a=>a===q.answer).length,1,label);
   assert.equal(q.options.length,new Set(q.options).size,label);
  }
- assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),445);
+ assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),485);
 });
 test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
  const app=boot(),e=app.evalJs;
@@ -135,4 +135,27 @@ test('all compass exercises work on both correct and incorrect answers',()=>{
    }
   }
  }
+});
+
+test('every Compass card can be drawn, answered both ways, and completed',()=>{
+ const ids=new Set();
+ for(let offset=0;offset<15;offset++){
+  const app=boot(), e=app.evalJs;
+  e(`Date=class extends Date{constructor(...a){super(...(a.length?a:[2026,11,5+${offset},12]));}};`);
+  e('previewStore({daily:{[today()]:2}})');
+  for(const id of plain(e('previewDailySet(today())'))){
+   const key=JSON.stringify(id);
+   for(const correct of [true,false]){
+    e('start('+key+')');assert.equal(e('state.active?.id'),id);
+    e(`{const q=DAILY.find(c=>c.id===${key}).questions[0];answer(q.options.indexOf(${correct?'q.answer':'q.options.find(x=>x!==q.answer)'}));}`);
+    assert.match(e('quiz(state.active.id)'),correct?/Почему:/ :/На будущее:/);
+    e('next()');
+    assert.equal(e('lastResult.score'),correct?1:0,id);
+    assert.match(e('result()'),/К компасу/);
+   }
+   assert.equal(e('state.completed['+key+'].best'),1,id);
+   ids.add(id);
+  }
+ }
+ assert.equal(ids.size,30);
 });

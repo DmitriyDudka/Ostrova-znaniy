@@ -1,0 +1,2 @@
+# 3D-модель Плюши
+В каталоге выполнить `npm ci`, затем `npx esbuild pet-model-modern.mjs --bundle --format=iife --target=es2020 --minify --outfile=pet-model-three.js`. В приватном превью нет обращения к внешнему CDN. Для WebGL 2 используется Three.js (MIT); лицензия приложена. При отказе WebGL 2 показывается векторная версия, а задания и гардероб доступны как раньше. `node --test room.test.cjs` проверяет игровой цикл.
