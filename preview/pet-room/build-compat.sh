@@ -9,3 +9,5 @@ for f in room room-theme pet-model; do
  dest="$f"; [[ "$f" != pet-model ]] || dest=pet-model-lite
  "$esbuild" "$f.js" --target=chrome60 --outfile="$out/$dest.js" --log-level=warning
 done
+
+"$esbuild" "../../cloud/daily-quest.js" --target=chrome60 --outfile="$out/daily-quest.js" --log-level=warning

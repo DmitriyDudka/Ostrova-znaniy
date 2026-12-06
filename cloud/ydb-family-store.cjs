@@ -21,6 +21,13 @@ function createYdbFamilyStore(sql){
  const childrenBucket=id=>'children-'+id;
  const binding=(family,child)=>family+':'+child;
  return {
+  readQuestOffer:(family,child)=>read(sql,'daily-quest-offer',binding(family,child)),
+  updateQuestOffer:(family,child,edit)=>sql.transaction(async tx=>{
+   const key=binding(family,child),row=await read(tx,'daily-quest-offer',key);
+   const next=edit(row);
+   if(next!==row)await put(tx,'daily-quest-offer',key,next);
+   return next;
+  }),
   pending:{create:(key,row)=>put(sql,'oauth',key,row),take:(key,e)=>take('oauth',key,r=>r.provider===e.provider&&r.binding===e.binding&&r.expiresAt>e.now)},
   ensureFamily:row=>sql.transaction(async tx=>{if(!await read(tx,'families',row.id))await put(tx,'families',row.id,row);}),
   createSession:(k,row)=>put(sql,'sessions',k,row),readSession:k=>read(sql,'sessions',k),

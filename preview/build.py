@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=24"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '')+'"></script>' for x in ('learning-state','daily-quest','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=26"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -31,7 +31,7 @@ else:
  base=base.replace('href="icon.svg"','href="/preview/icon.svg"').replace('/style.css?v=8','/preview/style.css').replace('/appearance.js?v=8','/preview/appearance.js')
  base=base.replace('<title>Острова знаний</title>','<title>Острова знаний · тестовая версия</title><meta name="robots" content="noindex, nofollow">')
  start=base.index('<script src="content.js">')
- base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
+ base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','daily-quest','extra-content','learning','ui','app'))+'</body></html>'
 prefix='/learning-v9/' if family else '/preview/'
 room='/pet-room/' if family else '/preview/pet-room/'
 door='<a class="plusha-nav plusha-card" href="'+room+'"><svg class="plusha-portrait" viewBox="0 0 108 78" aria-hidden="true"><rect x="2" y="2" width="104" height="74" rx="22" fill="#e5d6fc"/><path d="M12 59q42-19 84 0v4q0 11-13 11H25Q12 74 12 63" fill="#c4b0ea"/><path d="M79 11v12m-6-6h12M28 17v8m-4-4h8" stroke="#fff6d3" stroke-width="3" stroke-linecap="round"/><g class="plusha-portrait-pet"><ellipse cx="53" cy="67" rx="26" ry="4" fill="#6b3b79" opacity=".17"/><ellipse cx="54" cy="55" rx="23" ry="13" fill="#aa6e52"/><ellipse cx="37" cy="31" rx="8" ry="10" fill="#a3644d"/><ellipse cx="68" cy="31" rx="8" ry="10" fill="#a3644d"/><rect x="27" y="30" width="53" height="31" rx="15" fill="#d29569"/><rect x="44" y="44" width="20" height="14" rx="4" fill="#885437"/><path d="M50 47l2 1m6-1-2 1" fill="none" stroke="#442520" stroke-width="1.3" stroke-linecap="round"/><circle cx="39" cy="43" r="2.6" fill="#342235"/><circle cx="69" cy="43" r="2.6" fill="#342235"/><path d="M48 53q3 5 6 0 3 5 6 0" fill="none" stroke="#442520" stroke-width="1.3" stroke-linecap="round"/></g></svg><span class="plusha-nav-text"><strong>Домик Плюши</strong><small data-plusha-hint></small></span><span class="plusha-enter" aria-hidden="true">›</span></a>'
@@ -41,7 +41,7 @@ base=base.replace('<div class="header-stats">','<div class="header-stats"><butto
 launch='<script src="/reminders-ui.js?v=15"></script>' if family else '<script src="/preview/app.js"></script>'
 if not family: base=base.replace('/preview/extra-content.js','/preview/extra-content.js?v=24')
 base=base.replace(launch,'<script src="'+prefix+'sound.js?v=22"></script>'+launch,1)
-if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=22').replace('/appearance.js?v=8','/appearance.js?v=22')
+if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=26').replace('/appearance.js?v=8','/appearance.js?v=22')
 put('index.html',base)
 put('sound.js',load('preview/sound.js'))
 from shutil import copyfile
@@ -51,6 +51,7 @@ put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
 put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
 for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
 put('learning-state.js',load('cloud/learning-state.js'))
+put('daily-quest.js',load('cloud/daily-quest.js'))
 for a in ('learning.js','ui.js'): put(a,load('preview/'+a))
 data=[]
 for a in sorted((root/'preview/content').glob('*.json'),key=lambda p:(p.name.startswith('2026-12-'),p.name)):
@@ -66,6 +67,7 @@ s=change(s,"const unlocked=()=>Math.min(PETS.length,Math.floor(done()/3));","con
 s=change(s,"if(state.active?.id!==id)state.active", "if(l.subject==='daily'&&!previewAllowedDaily(id,today(),previewMeta())){toast('Задание ещё не выпало в компасе.');return;}if(state.active?.id!==id)state.active")
 s=change(s,'</section><div class="section-title"><h2>Твои острова знаний', '</section>${previewHomeCards()}<div class="section-title"><h2>Твои острова знаний')
 s=s.replace('href="#subject/${l.subject}"', 'href="${previewRouteFor(l)}"')
+s=s.replace("['daily','expedition'].includes(l.subject)", "['daily','expedition','quest'].includes(l.subject)")
 s=change(s,'<h2>${esc(q.prompt)}</h2>${l.subject', '<h2>${esc(q.prompt)}</h2>${previewTimes(q,l)}<div id="preview-question-hint" class="preview-hint" hidden><b>С чего начать:</b> ${esc(previewClue(l,q))}</div>${l.subject')
 s=change(s,"${esc(q.explanation)}`:' requirement'", "${esc(q.explanation)}`:' requirement'") if False else s
 s=change(s,"${esc(q.explanation)}`:'')", "${esc(q.explanation)}`:'')") if False else s
@@ -78,12 +80,12 @@ a=s.index('function result(){');b=s.index('function pets()',a)
 s=s[:a]+'''function result(){
  if(!lastResult)return home();
  const r=lastResult,l=LESSONS.find(x=>x.id===r.id),label=previewResult(r.score,r.total);
- const isExp=l.subject==='expedition',isDaily=l.subject==='daily';
+ const isExp=l.subject==='expedition',isDaily=l.subject==='daily',isQuest=l.subject==='quest';
  return `<div class="result"><div class="result-icon" aria-hidden="true">${label.min?'🏆':'🌱'}</div><h1>${label.title}</h1>
  <p>Правильных ответов: <b>${r.score} из ${r.total}</b>.</p>
  <p>${label.min?(isExp?'Ты справилась с заданием маяка.':'Ты справилась. Позже попробуй похожую задачу без подсказки.'):'Ниже разберём, с чего лучше начать. Можно попробовать снова.'}</p>
  ${previewOutcome(r,l)}${reserveResult()}${isExp?previewChestPanel():''}
- <div><a href="${isDaily?'#compass':isExp?'#expedition':'#home'}" class="primary">${isDaily?'К компасу':isExp?'К маяку':'На острова'}</a>
+ <div><a href="${isQuest?'#daily-quest':isDaily?'#compass':isExp?'#expedition':'#home'}" class="primary">${isQuest?'К квесту':isDaily?'К компасу':isExp?'К маяку':'На острова'}</a>
  <button class="secondary" data-start="${r.id}">Попробовать ещё раз</button></div></div>`;
 }
 '''+s[b:]
@@ -98,7 +100,7 @@ s=change(s,"if(!window.islandsPilotChildId&&'serviceWorker'in navigator&&locatio
 i=s.index('async function offlineStatus()');j=s.index("document.addEventListener('click'",i)
 s=s[:i]+"""async function offlineStatus(){const el=document.querySelector('#offline-status');if(el)el.textContent='Результаты теста сохраняются только в этом браузере. Открой тест по ссылке, чтобы загрузить задания.';}
 """+s[j:]
-s=s.replace("function recommendation(){","function coreLessons(){return LESSONS.filter(l=>l.subject!=='daily'&&l.subject!=='expedition');}\nfunction recommendation(){")
+s=s.replace("function recommendation(){","function coreLessons(){return LESSONS.filter(l=>!['daily','expedition','quest'].includes(l.subject));}\nfunction recommendation(){")
 a=s.index("function recommendation()");b=s.index("function home()",a)
 v=s[a:b].replace("const weak=LESSONS.find","const weak=coreLessons().find").replace("||LESSONS.find(l=>!state","||coreLessons().find(l=>!state").replace("LESSONS[dayCount%LESSONS.length]","coreLessons()[dayCount%coreLessons().length]")
 s=s[:a]+v+s[b:]
@@ -140,9 +142,32 @@ s=change(s,"state.active=null;save();location.hash='result';render()","state.act
 s=change(s,"case 'preview-audio':previewSpeak();","case 'preview-audio':window.IslandsSound?.cancel();previewSpeak();")
 s=change(s,"document.querySelector('#reward').showModal()","window.IslandsSound?.play('open');document.querySelector('#reward').showModal()")
 s=change(s,"document.querySelector('#streak').textContent=streak();","document.querySelector('#streak').textContent=seriesText();document.querySelectorAll('[data-plusha-hint]').forEach(el=>{el.textContent=plushaHint();});")
-s=change(s,'function coreLessons(){','function seriesText(){const n=streak(),m=n%100,k=n%10;return n+\' \'+(m>=11&&m<=14?\'дней\':k===1?\'день\':k>=2&&k<=4?\'дня\':\'дней\');}\nfunction plushaHint(){const n=Object.keys(state.completed).filter(id=>/^(math|russian|reading|world|english)-[0-9]+$/.test(id)).length;return n>=6?\'Плюша ждёт тебя!\':\'Для открытия: \'+n+\' из 6 занятий\';}\nfunction seriesPanel(){return `<section class="panel series-panel"><b>${seriesText()} подряд</b><p>Засчитывается каждый день, когда ты закончила хотя бы одно занятие. Серия показывает регулярность, а звёзды — твои результаты.</p></section>`;}\nfunction coreLessons(){')
+s=change(s,'function coreLessons(){','function seriesText(){const n=streak(),m=n%100,k=n%10;return n+\' \'+(m>=11&&m<=14?\'дней\':k===1?\'день\':k>=2&&k<=4?\'дня\':\'дней\');}\nfunction plushaHint(){const n=Object.keys(state.completed).filter(id=>/^(math|russian|reading|world|english)-[0-9]+$/.test(id)).length;return n>=6||window.IslandsDailyQuest.earned(state)?\'Плюша ждёт тебя!\':\'Для открытия: \'+n+\' из 6 занятий\';}\nfunction seriesPanel(){return `<section class="panel series-panel"><b>${seriesText()} подряд</b><p>Засчитывается каждый день, когда ты закончила хотя бы одно занятие. Серия показывает регулярность, а звёзды — твои результаты.</p></section>`;}\nfunction coreLessons(){')
 s=change(s,'</section>${previewHomeCards()}','</section>'+door.replace('plusha-card','plusha-card plusha-home-shortcut')+'${previewHomeCards()}')
 s=change(s,'${reservePanel()}<h2>',door+'${reservePanel()}<h2>')
 s=change(s,'Твои старания превращаются в маленькие победы.</p>','Твои старания превращаются в маленькие победы.</p>${seriesPanel()}')
 s=change(s,'звёзд за знания</span></div>','звёзд за знания</span></div><div class="stat"><b>${seriesText()}</b><span>серия занятий</span></div>')
+s=change(s,"let state=empty(),storageOK=true,lastResult=null;", """const questDate=()=>window.IslandsDailyQuest.day();
+for(const subject of ['math','russian']){
+ const sources=LESSONS.filter(l=>l.subject===subject&&/^(math|russian)-[1-9]$/.test(l.id)).sort((a,b)=>a.id.localeCompare(b.id));
+ for(let k=0;k<window.IslandsDailyQuest.rotation;k++){
+  const questions=[0,1,2].map((_,j)=>{const source=sources[(3*k+j)%sources.length];const q=source.questions[(k+j)%source.questions.length];return {...q,hint:previewClue(source,q)};});
+  LESSONS.push({id:'daily-quest-'+subject+'-'+k,subject:'quest',questSubject:subject,title:subject==='math'?'Квест · Математика':'Квест · Русский язык',rule:'Три коротких вопроса. У каждого есть подсказка с первым шагом.',questions});
+ }
+}
+let state=empty(),storageOK=true,lastResult=null;""")
+s=change(s,"if(state.active?.id!==id)state.active={id,index:0,score:0,wrong:[],answered:false,choice:null};","""if(l.subject==='quest'&&id!==window.IslandsDailyQuest.id(l.questSubject,questDate())){toast('День сменился! Открой новый квест.');location.hash='daily-quest';return;}
+ if(state.active?.id!==id||l.subject==='quest'&&state.active.questDay!==questDate())state.active={id,index:0,score:0,wrong:[],answered:false,choice:null,...(l.subject==='quest'?{questDay:questDate()}:{})};""")
+s=change(s,"answered:a.answered,choice:a.answered?a.choice:null}","answered:a.answered,choice:a.answered?a.choice:null,...(l.subject==='quest'&&typeof a.questDay==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(a.questDay)?{questDay:a.questDay}:{})}")
+s=s.replace("const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};", "const today=()=>window.IslandsDailyQuest.day();")
+s=s.replace("let d=new Date();if(!state.days[today()]?.length)d.setDate(d.getDate()-1)", "let d=new Date();if(!state.days[today()]?.length)d.setUTCDate(d.getUTCDate()-1)").replace("const k=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');if(!state.days[k]?.length)break;n++;d.setDate(d.getDate()-1)","const k=window.IslandsDailyQuest.day(d);if(!state.days[k]?.length)break;n++;d.setUTCDate(d.getUTCDate()-1)")
+s=change(s,"state.days[today()]=[...new Set([...(state.days[today()]||[]),l.id])];", """const todayKey=questDate();
+ if(l.subject!=='quest'||a.questDay===todayKey)state.days[todayKey]=[...new Set([...(state.days[todayKey]||[]),l.id])];
+ if(window.IslandsDailyQuest.complete(state.days[todayKey],todayKey))state.questEarned=true;""")
+s=change(s,"const pristine=!Object.keys(local.completed)", "if(local.questEarned||incoming.questEarned)result.questEarned=true;\n const pristine=!Object.keys(local.completed)")
+s=change(s,"s.name=typeof raw.name", "if(raw.questEarned===true)s.questEarned=true;s.name=typeof raw.name")
+s=change(s,"Новый день — маленькое открытие. Куда отправимся сегодня?</p><section", "Новый день — маленькое открытие. Куда отправимся сегодня?</p>${dailyQuestPanel()}<section")
+s=change(s,"page==='compass'?previewDailyPage():page==='profile'", "page==='compass'?previewDailyPage():page==='daily-quest'?dailyQuestPage():page==='profile'")
+s=change(s,"case 'preview-spin':previewSpin();break;", "case 'quest-envelope':dailyQuestOpen();break;case 'preview-spin':previewSpin();break;")
+s=change(s,"render();if(!storageOK)","\n"+load('preview/daily-quest-ui.js')+"\nrender();if(!storageOK)")
 put('app.js',s)

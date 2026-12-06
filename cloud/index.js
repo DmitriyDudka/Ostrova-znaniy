@@ -21,7 +21,7 @@ const previewBody=(type,text)=>{
  response.headers['Content-Security-Policy']=security['Content-Security-Policy']+"; connect-src 'none'";
  return response;
 };
-const html=(title,mode,content)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Острова знаний</title><link rel="stylesheet" href="/style.css?v=8"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#7151cc"><script src="/appearance.js?v=8"></script></head><body data-family-page="${mode}"><main class="panel"><h1${mode==='child'?' id="child-heading" class="island-launch"':''}>${mode==='child'?'<span class="launch-scene" aria-hidden="true"><i></i><i></i><i></i><span class="launch-island">🏝️</span></span><span id="child-heading-text">Открываем игру…</span>':title}</h1>${content}<p id="family-status" role="status"></p></main><script defer src="/family-ui.js?v=8"></script></body></html>`;
+const html=(title,mode,content)=>`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Острова знаний</title><link rel="stylesheet" href="/style.css?v=8"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#7151cc"><script src="/appearance.js?v=8"></script></head><body data-family-page="${mode}"><main class="panel"><h1${mode==='child'?' id="child-heading" class="island-launch"':''}>${mode==='child'?'<span class="launch-scene" aria-hidden="true"><i></i><i></i><i></i><span class="launch-island">🏝️</span></span><span id="child-heading-text">Открываем игру…</span>':title}</h1>${content}<p id="family-status" role="status"></p></main><script defer src="/family-ui.js?v=26"></script></body></html>`;
 const parent=`<nav><a href="/">На главную</a></nav><p>Войдите как взрослый и создайте учебный профиль.</p><p id="parent-signin"><a class="primary" href="/auth/start/google">Войти через Google</a></p><section id="parent-controls" hidden><h2>Профили детей</h2><form id="add-child"><label>Псевдоним <input name="alias" maxlength="24" required></label> <button type="submit">Добавить</button></form><ul id="children"></ul><input id="child-link" aria-label="Одноразовая ссылка ребёнка" readonly hidden></section>`;
 let apiPromise;
 async function setup(){
@@ -36,7 +36,7 @@ async function setup(){
  const identity=createIdentityService({baseUrl:process.env.APP_ORIGIN,clients:{google:{id:process.env.GOOGLE_CLIENT_ID,secret:process.env.GOOGLE_CLIENT_SECRET}},pending:store.pending});
  const progress=createProgressService({store:createYdbProgressStore(sql),resolveFamily:family.resolveProgressAccess});
  const reminders=createReminders({store:reminderStore(sql),push:require('web-push'),origin:process.env.APP_ORIGIN});
- return {reminders,http:createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,reminders,accounts:createAccounts({store,family}),providerNames:googleEnabled?['google']:[]})};
+ return {reminders,http:createHttpHandler({origin:process.env.APP_ORIGIN,identity,family,progress,reminders,questOffers:store,accounts:createAccounts({store,family}),providerNames:googleEnabled?['google']:[]})};
 }
 exports.handler=async event=>{
  try{
@@ -48,7 +48,7 @@ exports.handler=async event=>{
   }
   const route=new URL(event.url??event.path??'/', 'https://placeholder.invalid').pathname;
   if(method==='GET'){
-   const petRoute=route.match(/^(\/preview)?\/pet-room(?:\/(room\.css|room\.js|room-theme\.js|missions\.js|pet-model-(?:three|lite)\.js|three-LICENSE\.txt))?\/?$/);
+   const petRoute=route.match(/^(\/preview)?\/pet-room(?:\/(room\.css|room\.js|room-theme\.js|missions\.js|daily-quest\.js|pet-model-(?:three|lite)\.js|three-LICENSE\.txt))?\/?$/);
    if(petRoute){
     const name=petRoute[2]??'index.html';
     const prefix=petRoute[1]?'/preview':'';
@@ -63,9 +63,9 @@ exports.handler=async event=>{
    if(/^\/(?:preview|learning-v9)\/audio\/plusha-(?:bite|giggle)\.wav$/.test(route))return {statusCode:200,headers:{...security,'Content-Type':'audio/wav','Cache-Control':'public, max-age=86400'},isBase64Encoded:true,body:pic(route.slice(1)).toString('base64')};
    if(/^\/(?:preview|learning-v9)\/audio\/CREDITS\.txt$/.test(route))return body(200,file(route.slice(1)),'text/plain');
    if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
-   if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance|sound)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
+   if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance|daily-quest|sound)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
    if(route==='/preview/style.css')return previewBody('text/css',file('preview/style.css'));
-   if(/^\/learning-v9\/(?:app|learning|ui|extra-content|learning-state|sound)\.js$/.test(route))return body(200,file(route.slice(1)),'text/javascript');
+   if(/^\/learning-v9\/(?:app|learning|ui|extra-content|learning-state|daily-quest|sound)\.js$/.test(route))return body(200,file(route.slice(1)),'text/javascript');
    if(route==='/learning-v9/style.css')return body(200,file('learning-v9/style.css'),'text/css');
    if(route==='/preview/icon.svg')return previewBody('image/svg+xml',file('preview/icon.svg'));
    if(route==='/')return body(200,html('Семейная версия','home','<p>Тестовый доступ по приглашению.</p><p><a class="primary" href="/family">Вход для родителя</a> <a class="secondary" href="/child">Вход для ребёнка</a></p>'));

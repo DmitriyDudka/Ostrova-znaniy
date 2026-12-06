@@ -2,7 +2,7 @@
 (()=>{
 let db='islands-plusha-room-v1', progressKey='islands-preview-study-v1';
 const familyMode=document.body?.dataset.roomMode==='family',studyUrl=document.body?.dataset.studyUrl||'../preview/';
-let cloudFinished={};
+let cloudFinished={},cloudQuest=false;
 const worldData={
  ice:{name:'Ледяной город',mark:'❄',line:'Город фонарей, снежных мостов и ледяных витражей.'},
  toys:{name:'Мастерская игрушек',mark:'✦',line:'За дверью не страшно: здесь чинят, собирают и оживляют игрушки.'},
@@ -45,9 +45,10 @@ const roomExtras=[
 const gear=[...classics,...roomExtras].reduce((all,g,i)=>all.concat([
  [...g.slice(0,6),g[6]??0,palettes[0],g[0]],
  ...collection[g[0]].slice(1).map((title,j)=>[g[0]+'-'+(j+2),title,j>=2?'редкий':'обычный',g[3],null,g[5],7+j*3+i%3,palettes[j+1],g[0]])
-]),[]);
+]),[]).concat([['glasses-6','Очки «Звёздный след»','редкий','glasses',null,'✦',0,'#ffcc59','glasses']]);
 const isFurniture=g=>['room','rug','plant','curtain','desk'].includes(g[3]);
-const gearOpen=(g,s)=>wardrobeSample||(g[4]?passed(s,g[4]):regular()>=g[6]);
+const questUnlocked=()=>cloudQuest||window.IslandsDailyQuest?.earned(safeRead(progressKey))===true;
+const gearOpen=(g,s)=>wardrobeSample||(g[0]==='glasses-6'?questUnlocked():g[4]?passed(s,g[4]):regular()>=g[6]);
 const itemById=id=>gear.find(g=>g[0]===id);
 const lessonWord=n=>n%100>=11&&n%100<=14?'занятий':n%10===1?'занятие':n%10>=2&&n%10<=4?'занятия':'занятий';
 const moods={calm:'Плюша рада тебя видеть!',fed:'Хрум! Плюше понравилось угощение.',play:'Плюша весело кружится!',pat:'Плюша довольно щурится.',wave:'Плюша машет тебе лапкой!',tickle:'Хи-хи! Плюше щекотно.',nap:'Тише… Плюша сладко зевает.',dance:'Плюша танцует!'};
@@ -86,7 +87,7 @@ function regular(){
  const p=safeRead(progressKey);
  return Object.keys({...cloudFinished,...p?.completed}).filter(id=>/^(math|russian|reading|world|english)-[0-9]+$/.test(id)).length;
 }
-const eligible=()=>regular()>=6;
+const eligible=()=>regular()>=6||questUnlocked();
 const missionsWon=()=>list.filter(m=>passed(state,m.id)).length;
 const treats=()=>Math.max(0,1+missionsWon()-state.fed);
 function snd(kind,style){if(kind)window.IslandsSound?.play(kind,style);}
@@ -94,7 +95,7 @@ function displayedGear(){const g=itemById(trying);return g?{...state.equipped,[g
 function modelState(){return {...displayedGear(),mood:state.mood,theme:theme?.resolved()??'day'};}
 function liteState(){
  const ids=displayedGear(),out=modelState();
- for(const slot of ['hat','vest','watch','glasses','scarf']){const g=itemById(ids[slot]);if(g)out[slot]={id:g[8],color:gearPalette(ids,slot)};}
+ for(const slot of ['hat','vest','watch','glasses','scarf']){const g=itemById(ids[slot]);if(g)out[slot]={id:g[8],color:gearPalette(ids,slot),quest:g[0]==='glasses-6'};}
  return out;
 }
 function baseGear(e,slot){return itemById(e[slot])?.[8]??'';}
@@ -122,6 +123,7 @@ function gearLayers(){
  ].filter(Boolean).map(svg=>{
   const tag=svg.match(/data-garment="([^"]+)"/)?.[1];
   const color=gearPalette(ids,['bow','crown'].includes(tag)?'hat':tag);
+  if(tag==='glasses'&&ids.glasses==='glasses-6')return svg.replace('#49366b','#b96c14')+'<path d="m150 63 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z" fill="#ffcf68"/>';
   return color?svg.replace(/fill="#[0-9a-f]{6}"/i,'fill="'+color+'"'):svg;
  }).join('');
 }
@@ -135,6 +137,7 @@ function petStage(compact=false){
  const roomColors=['room','rug','plant','curtain','desk'].map(slot=>{const color=gearPalette(e,slot);return color?'--'+slot+'-color:'+color:'';}).filter(Boolean).join(';');
  return `<div class="space ${compact?'award-space':''} ${room?'room-'+room:''} ${e.rug?'room-has-rug':''} ${e.plant?'room-has-plant':''} ${e.desk==='desk-2'?'room-with-laptop':''}" style="${roomColors}"><div class="room-trim" aria-hidden="true"></div><div class="room-drapes" aria-hidden="true"><i></i><i></i></div><div class="room-desk-silhouette" aria-hidden="true"><i></i><b></b></div><div class="room-stool" aria-hidden="true"></div><div class="room-plant" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="window" aria-hidden="true"><i>✦</i><i>✦</i><i>✧</i></div><div class="shelf" aria-hidden="true"><i></i><i></i><i></i></div><div class="rug" aria-hidden="true"></div><span class="room-light" aria-hidden="true"></span><span class="model-fallback" aria-hidden="true"><svg viewBox="0 0 220 245"><defs><radialGradient id="fur-flat" cx="34%" cy="29%"><stop stop-color="#eeb98e"/><stop offset="1" stop-color="#ac6a48"/></radialGradient></defs><ellipse cx="110" cy="228" rx="65" ry="10" fill="#75466d" opacity=".23"/><rect x="72" y="173" width="29" height="53" rx="14" fill="#a96545"/><rect x="119" y="173" width="29" height="53" rx="14" fill="#a96545"/><ellipse cx="86" cy="220" rx="18" ry="11" fill="#915238"/><ellipse cx="134" cy="220" rx="18" ry="11" fill="#915238"/><ellipse cx="110" cy="153" rx="55" ry="62" fill="url(#fur-flat)"/><ellipse cx="110" cy="165" rx="34" ry="38" fill="#e3ac7e"/><ellipse cx="59" cy="150" rx="14" ry="31" fill="#b77b54" transform="rotate(14 59 150)"/><ellipse cx="162" cy="150" rx="14" ry="31" fill="#b77b54" transform="rotate(-14 162 150)"/><ellipse cx="65" cy="48" rx="18" ry="22" fill="#af7256"/><ellipse cx="155" cy="48" rx="18" ry="22" fill="#af7256"/><rect x="43" y="37" width="134" height="108" rx="42" fill="url(#fur-flat)"/><rect x="79" y="88" width="62" height="42" rx="14" fill="#895739"/><path d="M98 100l6 4m18-4l-6 4" stroke="#402323" stroke-width="3.5" stroke-linecap="round"/><circle cx="76" cy="80" r="6" fill="#30212a"/><circle cx="144" cy="80" r="6" fill="#30212a"/><circle cx="74" cy="78" r="2" fill="#fff0d9"/><circle cx="142" cy="78" r="2" fill="#fff0d9"/><path d="M110 106v9m-12 1q6 8 12 0 6 8 12 0" fill="none" stroke="#402323" stroke-width="3" stroke-linecap="round"/>${gearLayers()}</svg></span><canvas id="petCanvas" width="500" height="320" aria-label="Объёмная капибара Плюша"></canvas><span class="scene-emote" aria-hidden="true"><i></i><i></i><i></i></span></div>`;}
 function requirement(g){
+ if(g[0]==='glasses-6')return {label:'Закончи квест дня: 3 вопроса по математике и 3 по русскому',remaining:''};
  const m=list.find(x=>x.id===g[4]);
  if(m)return {label:'Миссия «'+m.title+'»: '+threshold(m)+' из '+m.questions.length+' ответов',remaining:passed(state,m.id)?'':'Осталось пройти эту миссию.'};
  const n=Math.max(0,g[6]-regular());
@@ -145,7 +148,7 @@ function fitting(){
  const items=gear.filter(g=>g[8]===category),inRoom=isFurniture(items[0]),opened=items.filter(g=>gearOpen(g,state)).length;
  return `<section id="fittingPanel" class="fitting" tabindex="-1" aria-labelledby="fittingTitle"><header><div><h3 id="fittingTitle">${collection[category][0]}</h3><small>Открыто ${opened} из ${items.length}</small></div><button data-action="close-fit">Закрыть</button></header><div class="variants">${items.map(g=>{
   const open=gearOpen(g,state),on=state.equipped[g[3]]===g[0],trial=trying===g[0],need=requirement(g);
-  return `<article class="variant ${trial?'is-trying':''}"><div class="variant-title"><span class="swatch" style="--swatch:${g[7]}" aria-hidden="true">${g[5]}</span><div><b>${g[1]}</b><small>${on?(inRoom?'В комнате':'На Плюше'):open?'Открыто':'Пока закрыто'}</small></div></div><p class="subtitle">${text(need.label)}${need.remaining&&!open?' · '+text(need.remaining):''}</p><div class="row"><button data-try="${g[0]}" aria-pressed="${trial}">${trial?'Убрать примерку':inRoom?'Посмотреть':'Примерить'}</button>${open?`<button class="primary" data-gear="${g[0]}">${on?(inRoom?'Убрать':'Снять'):(inRoom?'Поставить':'Надеть')}</button>`:g[4]?`<button data-mission="${g[4]}">К миссии</button>`:`<a class="btn" href="${studyUrl}#home">К занятиям</a>`}</div></article>`;
+  return `<article class="variant ${trial?'is-trying':''}"><div class="variant-title"><span class="swatch" style="--swatch:${g[7]}" aria-hidden="true">${g[5]}</span><div><b>${g[1]}</b><small>${on?(inRoom?'В комнате':'На Плюше'):open?'Открыто':'Пока закрыто'}</small></div></div><p class="subtitle">${text(need.label)}${need.remaining&&!open?' · '+text(need.remaining):''}</p><div class="row"><button data-try="${g[0]}" aria-pressed="${trial}">${trial?'Убрать примерку':inRoom?'Посмотреть':'Примерить'}</button>${open?`<button class="primary" data-gear="${g[0]}">${on?(inRoom?'Убрать':'Снять'):(inRoom?'Поставить':'Надеть')}</button>`:g[0]==='glasses-6'?`<a class="btn" href="${studyUrl}#daily-quest">К квесту дня</a>`:g[4]?`<button data-mission="${g[4]}">К миссии</button>`:`<a class="btn" href="${studyUrl}#home">К занятиям</a>`}</div></article>`;
  }).join('')}</div></section>`;
 }
 function roomScene(){
@@ -200,7 +203,7 @@ function upgradeModel(){
   failed3D=true;
   if(window.IslandsPetLite){mountLite();return;}
   waitingFor3D=true;
-  loadScript('pet-model-lite.js?v=25',mountLite,()=>{waitingFor3D=false;});
+  loadScript('pet-model-lite.js?v=26',mountLite,()=>{waitingFor3D=false;});
  }
  function mountThree(){
   waitingFor3D=false;
@@ -224,7 +227,7 @@ function upgradeModel(){
   if(!qs('#petCanvas')){waitingFor3D=false;return;}
   if(failed3D||typeof window.WebGL2RenderingContext!=='function'){lite();return;}
   if(window.IslandsPetModel){mountThree();return;}
-  loadScript('pet-model-three.js?v=23',mountThree,lite);
+  loadScript('pet-model-three.js?v=26',mountThree,lite);
  };
  const idle=()=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(load,{timeout:400}):setTimeout(load,30);
  if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>window.requestAnimationFrame(idle));else idle();
@@ -308,6 +311,7 @@ async function startRoom(){
    state=previous?keep(previous):{...fresh(),best:fromPairs(list.map(m=>[m.id,m.questions.length])),equipped:{scarf:'scarf'}};
    const label=qs('.top .test');if(label)label.textContent='Примерка · все вещи открыты только в этом примере';
   }
+  if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('quest')==='wardrobe')category='glasses';
   draw();return;
  }
  function blocked(message, auth=false){
@@ -334,6 +338,8 @@ async function startRoom(){
   const offline=!pack;
   if(offline&&!safeRead(progressKey)){blocked('Не удалось загрузить прогресс. Проверь интернет и открой домик ещё раз.');return;}
   cloudFinished=pack?.progress?.completed??{};
+  cloudQuest=window.IslandsDailyQuest?.earned(pack?.progress)===true;
+  if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('quest')==='wardrobe')category='glasses';
   state=keep(safeRead(db));
   draw();
   if(offline)tell('Показываем прогресс с этого устройства.');

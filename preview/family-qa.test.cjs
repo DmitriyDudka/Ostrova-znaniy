@@ -16,13 +16,13 @@ function fixture(old={}){
  const window={islandsPilotChildId:'aed11111-2222-4333-8444-555555555555',islandsLearningReady:true,addEventListener(){},scrollTo(){},islandsProgressChanged(){pushes++;},islandsAppearance:{profile:()=>({photo:''}),theme:()=> 'system'}};
  const ctx=vm.createContext({window,document,localStorage:{getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v)},location:{hash:'#home',protocol:'https:'},confirm:()=>true,setTimeout(){},clearTimeout(){},URL,console});
  const e=s=>vm.runInContext(s,ctx);
- for(const name of ['content','olympiads','learning-state','extra-content','learning','ui','app'])e(fs.readFileSync(path.join(out,name+'.js'),'utf8'));
+ for(const name of ['content','olympiads','learning-state','daily-quest','extra-content','learning','ui','app'])e(fs.readFileSync(path.join(out,name+'.js'),'utf8'));
  const click=data=>hooks.click({target:{closest:()=>({dataset:data})}});
  const type=value=>{node('#number-input').value=value;hooks.submit({target:{id:'number-answer'},preventDefault(){}});};
  return {e,local,click,type,node,window,pushes:()=>pushes};
 }
 test('all published lessons accept hits and misses through actual button and numeric-input handlers',()=>{
- const f=fixture(),rows=JSON.parse(JSON.stringify(f.e("LESSONS.filter(l=>!['daily'].includes(l.subject))")));
+ const f=fixture(),rows=JSON.parse(JSON.stringify(f.e("LESSONS.filter(l=>!['daily','quest'].includes(l.subject))")));
  assert.equal(rows.length,129);
  let count=0;
  for(const l of rows){
@@ -50,7 +50,7 @@ test('family launcher preserves account controls and only uses family assets',()
  const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
  assert.match(html,/<div id="family-account-slot" hidden>/);
  assert.match(html,/<form id="child-enroll"/);
- assert.match(html,/family-ui\.js\?v=24/);
+ assert.match(html,/family-ui\.js\?v=26/);
  assert.doesNotMatch(html,/Тестовая версия|\/preview\//);
  const f=fixture();assert.doesNotMatch(f.e('home()'),/Проверка занятий/);
 });
@@ -130,4 +130,53 @@ test('retries do not inflate the reserve, and completing a mission reveals its o
   assert.match(e('pets()'),new RegExp(friend));
  }
  assert.equal(e('state.hatched'),0);
+});
+
+test('Daily quest: featured before hero, one short quiz per subject, no penalty for mistakes, permanent wardrobe link',()=>{
+ const f=fixture(),Q=f.window.IslandsDailyQuest;
+ const home=f.e('home()');
+ assert(home.indexOf('Миссия от Плюши')<home.indexOf('Целый мир открытий'));
+ assert.match(f.e('dailyQuestPage()'),/3 коротких вопроса по математике и 3 по русскому/);
+ assert.doesNotMatch(f.e('dailyQuestPage()'),/Вкусняшка|оставили сюрприз/);
+ for(const subject of ['math','math','russian']){
+  const id=Q.id(subject,Q.day());
+  f.click({start:id});
+  const questions=JSON.parse(f.e('JSON.stringify(state.active&&LESSONS.find(x=>x.id===state.active.id).questions)'));
+  assert.equal(questions.length,3);
+  for(const q of questions){
+   f.click({answer:String(q.options.findIndex(v=>v!==q.answer))});
+   assert.match(f.e('quiz(state.active.id)'),/На будущее/);
+   f.click({action:'next'});
+  }
+  assert.match(f.e('result()'),/К квесту/);
+ }
+ assert.equal(f.e('state.days[questDate()].length'),2);
+ assert.equal(f.e('state.questEarned'),true);
+ assert.match(f.e('dailyQuestPage()'),/Квест выполнен!/);
+ assert.match(f.e('dailyQuestPage()'),/К очкам Плюши/);
+ assert.equal(f.e('done()'),0);
+ f.window.islandsQuestState({day:Q.day(),available:true});
+ assert.match(f.e('dailyQuestPage()'),/Открыть конверт/);
+});
+
+test('each of the seven rotating days has a reachable three-question quiz in both subjects',()=>{
+ const f=fixture(),Q=f.window.IslandsDailyQuest;
+ for(let i=0;i<7;i++){
+  const today='2026-12-'+String(i+1).padStart(2,'0');
+  Q.day=()=>today;
+  for(const subject of ['math','russian']){
+   const id=Q.id(subject,today);
+   f.click({start:id});
+   const questions=JSON.parse(f.e('JSON.stringify(LESSONS.find(x=>x.id===state.active.id).questions)'));
+   assert.equal(questions.length,3);
+   assert.equal(new Set(questions.map(q=>q.prompt)).size,3);
+   for(const q of questions){
+    assert(q.hint&&q.explanation);
+    f.click({answer:String(q.options.indexOf(q.answer))});
+    f.click({action:'next'});
+   }
+   assert.equal(f.e('lastResult.score'),3);
+  }
+  assert.equal(f.e('state.days[questDate()].length'),2);
+ }
 });

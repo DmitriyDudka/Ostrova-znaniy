@@ -6,7 +6,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const dir=process.env.ISLANDS_PREVIEW_BUILD;
 if(!dir)throw Error('Set ISLANDS_PREVIEW_BUILD to the output of preview/build.py');
-const files=['content','olympiads','extra-content','learning','ui','app'];
+const files=['content','olympiads','daily-quest','extra-content','learning','ui','app'];
 function boot(){
  const raw=new Map(),disposed=new Map(),timers=[],empty=()=>({textContent:'',innerHTML:'',hidden:false,setAttribute(){},addEventListener(){},replaceChildren(){},showModal(){this.open=true;},focus(){},classList:{add(){},remove(){},toggle(){}}});
  const node=(sel)=>{if(!disposed.has(sel))disposed.set(sel,empty());return disposed.get(sel);};
@@ -21,8 +21,8 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
  const e=boot().evalJs;
  const lessons=plain(e('LESSONS'));
- assert.equal(lessons.length,159);
- assert.equal(new Set(lessons.map(l=>l.id)).size,159);
+ assert.equal(lessons.length,173);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,173);
  for(const [key,count] of Object.entries({math:22,russian:21,reading:21,world:21,english:21,olympiad:22}))assert.equal(lessons.filter(l=>l.subject===key).length,count,key);
  for(const [key,count] of Object.entries({warmup:6,explorer:6,challenge:5}))assert(lessons.filter(l=>l.olympiadLevel===key).length>=count,key);
  assert.equal(lessons.filter(l=>['warmup','explorer','challenge'].includes(l.olympiadLevel)).length,22);
@@ -36,7 +36,7 @@ test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored 
 });
 test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
  const app=boot(),e=app.evalJs;
- const lessons=plain(e("LESSONS.filter(l=>l.subject!=='daily').map(l=>[l.id,l.questions.length])"));
+ const lessons=plain(e("LESSONS.filter(l=>!['daily','quest'].includes(l.subject)).map(l=>[l.id,l.questions.length])"));
  for(const [id,n] of lessons){
   const key=JSON.stringify(id);e('start('+key+')');
   for(let i=0;i<n;i++){

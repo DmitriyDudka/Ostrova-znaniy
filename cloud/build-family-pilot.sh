@@ -4,7 +4,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 release="$(mktemp -d)"
 trap 'rm -rf "$release"' EXIT
 mkdir -p "$release/public"
-cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,learning-state.js,reminders.cjs,package.json} "$release/"
+cp "$root"/cloud/{index.js,identity.cjs,family.cjs,progress.cjs,ydb-progress-store.cjs,ydb-family-store.cjs,http.cjs,accounts.cjs,learning-state.js,daily-quest.js,reminders.cjs,package.json} "$release/"
 cp "$root"/{app.js,content.js,olympiads.js,style.css,icon.svg} "$release/public/"
 cp "$root"/cloud/{family-ui.js,reminders-ui.js,appearance.js,study.html,manifest.webmanifest,pilot-sw.js} "$release/public/"
 python3 - "$release/public" <<'PY'
@@ -41,7 +41,7 @@ for route, mode, study, sound, label in [
  (out/'index.html').write_text(html)
  for f in ('room.css','room.js','room-theme.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
   copyfile(src/f,out/f)
- for f in ('room.js','room-theme.js','pet-model-lite.js'):
+ for f in ('room.js','room-theme.js','pet-model-lite.js','daily-quest.js'):
   copyfile(dst.parent/'room-compat'/f,out/f)
 PYROOM
  rm -rf "$release/room-compat"

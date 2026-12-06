@@ -16,12 +16,45 @@
  if(page==='parent'){
   if(new URLSearchParams(location.search).has('error'))help('Войти не получилось. В тесте доступны только приглашённые Google-аккаунты.');
   const controls=document.getElementById('parent-controls'),list=document.getElementById('children');
+  const gifts={'':'Без сюрприза',treat:'Вкусняшка от родителей',game:'Выбери игру для всей семьи',story:'Выбери сказку на вечер'};
+  function questSettings(child){
+   const details=document.createElement('details'),title=document.createElement('summary'),label=document.createElement('label'),status=document.createElement('p');
+   const form=document.createElement('form'),select=document.createElement('select'),save=document.createElement('button');
+   title.textContent='Конверт за квест дня';label.textContent='Сюрприз на сегодня ';save.textContent='Сохранить';status.setAttribute('role','status');
+   for(const [value,text] of Object.entries(gifts)){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
+   label.append(select);form.append(label,save);details.append(title,form,status);
+   const path='/api/family/daily-quest';
+   let loading=false;
+   const lock=v=>{select.disabled=v;save.disabled=v;};
+   lock(true);
+   details.addEventListener('toggle',async()=>{
+    if(!details.open||loading)return;
+    lock(true);loading=true;
+    try{
+     const q=await api(path+'?childId='+encodeURIComponent(child.id));
+     select.value=q.gift??'';
+     status.textContent='Сегодня: математика '+q.today.math+'/3, русский '+q.today.russian+'/3.'+(q.opened?' Конверт уже открыт.':'');
+     lock(q.opened===true);
+    }catch{status.textContent='Не получилось загрузить настройки.';}
+    finally{loading=false;}
+   });
+   form.addEventListener('submit',async e=>{
+    e.preventDefault();lock(true);
+    try{
+     const q=await api(path,{childId:child.id,gift:select.value||null});
+     select.value=q.gift??'';
+     status.textContent=q.opened?'Конверт уже открыт.':q.gift?'Сюрприз сохранён до полуночи по Москве.':'На сегодня сюрприза нет.';
+     lock(q.opened===true);
+    }catch{status.textContent='Не получилось сохранить. Попробуйте снова.';lock(false);}
+   });
+   return details;
+  }
   async function draw(){
    const {children}=await api('/api/family/children'); controls.hidden=false; document.getElementById('parent-signin').hidden=true;
    list.replaceChildren();
    for(const child of children){
     const item=document.createElement('li'),button=document.createElement('button');
-    button.textContent='Получить ссылку: '+child.alias; item.append(button);list.append(item);
+    button.textContent='Получить ссылку: '+child.alias; item.append(button,questSettings(child));list.append(item);
     button.addEventListener('click',async()=>{
      button.disabled=true;
      try{
@@ -202,7 +235,7 @@
     const pack={version:1,completed:snapshot.completed,days:snapshot.days,hatched:snapshot.hatched,learning:snapshot.learning};
     const result=await api('/api/child/progress',pack);
     const first=!window.islandsLearningReady;
-    window.islandsApplyCloudProgress(result.progress);
+    window.islandsApplyCloudProgress(result.progress);window.islandsQuestState?.(result.questEnvelope??null);
     window.islandsLearningReady=true;window.islandsLearningOffline=false;
     if(first&&(location.hash==='#compass'||location.hash==='#expedition'))window.islandsRefreshLearning?.();
     let conflict=false;
@@ -216,12 +249,18 @@
    }catch(e){if(checkProfile||Object.keys(pending).length)profileStatus(e.status===401?'Войди снова, чтобы синхронизировать профиль.':'Нет связи с облаком. Данные на этом устройстве не пропадут.');if(!window.islandsLearningReady){window.islandsLearningOffline=true;window.islandsRefreshLearning?.();}help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
    finally{locked=false;if(queued){queued=false;sync();}}
   }
+  window.islandsQuestOpen=async()=>{
+   const snapshot=window.islandsReadProgress();
+   const result=await api('/api/child/progress',{version:1,completed:snapshot.completed,days:snapshot.days,hatched:snapshot.hatched,learning:snapshot.learning});
+   window.islandsApplyCloudProgress(result.progress);
+   return api('/api/child/daily-quest',{});
+  };
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
   const refresh=()=>{checkProfile=true;sync();};
   addEventListener('online',refresh);
   addEventListener('focus',refresh);
   addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=24':'/app.js?v=8';
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=26':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

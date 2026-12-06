@@ -36,7 +36,7 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
   hat:[[0x8b64ca,0xea9cd3],[0x4e96b8,0xa7e0eb],[0xd35872,0xffbb76],[0x68995c,0xe8dc82],[0x564ba0,0xffd77c]],
   bow:[[0x8b64ca,0xea9cd3],[0xe672a4,0xffdcc5],[0x51b1af,0xceecdf],[0xfe925c,0xffd693],[0x586bd8,0xddcaff]],
   crown:[[0xa6dfff,0xe5a64f],[0xf0b74f,0xfeefb6],[0xa47bea,0xffb8dc],[0x63b79f,0xf8e68b],[0x5c8de3,0xe1ecfa]],
-  glasses:[[0x5a416f,0xa782be],[0x945b84,0xf2bfcd],[0x467a95,0x9adee6],[0x9c6040,0xffcd86],[0x4b5179,0xdecdf7]],
+  glasses:[[0x5a416f,0xa782be],[0x945b84,0xf2bfcd],[0x467a95,0x9adee6],[0x9c6040,0xffcd86],[0x4b5179,0xdecdf7],[0xc88628,0xffe785]],
   watch:[[0x8b64ca,0xe5a64f],[0x4ba9a0,0xaeefe4],[0xc95674,0xffcb8d],[0x5290bf,0xc4e7fc],[0x575b8e,0xd6c8ee]],
   vest:[[0x65b2a1,0x8b64ca],[0x7e9ce5,0xf7d777],[0xd67c8f,0xffd3b6],[0x55956f,0xbce3a5],[0x775cbb,0xf2caf4]]
  };
@@ -169,6 +169,11 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
  }
  arc(frame,wear.glasses.main,[[-.315,.165,.557],[0,.184,.587],[.315,.165,.557]],.026);
  for(const i of [-1,1])arc(frame,wear.glasses.main,[[i*.544,.18,.519],[i*.663,.19,.394],[i*.699,.181,.167]],.022);
+ const questStarFrame=group(frame);
+ for(const i of [-1,1]){
+  const star=new T.Mesh(gem,wear.glasses.trim);
+  star.position.set(i*.552,.297,.532);star.scale.set(.66,1,.36);questStarFrame.add(star);
+ }
  ell(watch,wear.watch.main,.115,-.36,.14,.16,.069,.16);
  const watchBezel=ell(watch,wear.watch.trim,.177,-.365,.262,.092,.089,.044);
  ell(watch,glint,.178,-.365,.298,.060,.058,.011);
@@ -183,7 +188,7 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
  for(const [x,y] of [[0,-.025],[-.039,.009],[.037,.009]])ell(vestBadge,wear.vest.trim,x,y,0,.036,.043,.018);
  function variant(group,key,id){
   const v=id===key?1:typeof id==='string'&&id.startsWith(key+'-')?Number(id.slice(key.length+1)):0;
-  group.visible=Number.isInteger(v)&&v>=1&&v<=5;
+  group.visible=Number.isInteger(v)&&v>=1&&v<=wear[key].colors.length;
   if(!group.visible)return 0;
   const m=wear[key],[main,trim]=m.colors[v-1];
   m.main.color.setHex(main);m.trim.color.setHex(trim);
@@ -217,7 +222,7 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
  }
  function setState(n={}){
   const sc=variant(wrap,'scarf',n.scarf),ha=variant(hat,'hat',n.hat),bo=variant(bow,'bow',n.hat),cr=variant(crown,'crown',n.hat);
-  const gl=variant(frame,'glasses',n.glasses),wt=variant(watch,'watch',n.watch),ve=variant(vest,'vest',n.vest);
+  const gl=variant(frame,'glasses',n.glasses),wt=variant(watch,'watch',n.watch),ve=variant(vest,'vest',n.vest);questStarFrame.visible=gl===6;
   scarfMarks.visible=sc!==1;scarfStripe.visible=sc>=3;scarfTail.scale.y=sc===5?.28:.245;
   hatTop.scale.y=ha===4?.25:.213;hatPom.scale.setScalar(ha===4?.084:.116);hatStars.visible=ha===3||ha===5;
   bowLeft.scale.x=bowRight.scale.x=bo===5?.184:.163;bowTails.visible=bo===2||bo>=4;

@@ -74,6 +74,9 @@
       }
       if (enabled(state.glasses)) {
         const ring=swatch(state.glasses,'black');
+        if(state.glasses.quest)for(const x of [-.47,.47]){
+          add(x,.59,.445,.025,.064,.018,[255,224,122]);add(x,.59,.447,.050,.021,.020,[255,224,122]);
+        }
         add(0,.478,.422,.233,.015,.023,ring);
         for (const cx of [-.348,.348]) for(let n=0;n<12;n++){
           const a=n/12*TAU;

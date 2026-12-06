@@ -1,4 +1,5 @@
 'use strict';
+const dailyQuest=require('./daily-quest.js');
 const {newBrowserBinding}=require('./identity.cjs');
 const names={oauth:'__Host-islands-oauth',parent:'__Host-islands-parent',child:'__Host-islands-child'};
 const COOKIE_PATTERN=/^[A-Za-z0-9_-]{43}$/;
@@ -29,7 +30,7 @@ function data(event){
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('invalid request');
  return parsed;
 }
-function createHttpHandler({origin,identity,family,progress,accounts,reminders,providerNames=['google']}){
+function createHttpHandler({origin,identity,family,progress,accounts,reminders,questOffers,now=()=>new Date(),providerNames=['google']}){
  const site=new URL(origin);
  if(site.protocol!=='https:'||site.href!==site.origin+'/')throw Error('invalid origin');
  return async event=>{
@@ -93,11 +94,48 @@ function createHttpHandler({origin,identity,family,progress,accounts,reminders,p
     if(method==='GET'&&action==='key')return response(200,await reminders.publicKey());
     if(method==='POST'&&['info','enable','disable','sendTest'].includes(action))return response(200,await reminders[action](session,data(event)));
    }
+   if(questOffers&&path==='/api/family/daily-quest'){
+    const s=await family.session(parent);
+    if(s?.scope!=='parent')throw Error('parent required');
+    const input=method==='GET'?query:data(event);
+    if(typeof input.childId!=='string'||!/^[a-z0-9][a-z0-9-]{0,63}$/.test(input.childId))throw Error('invalid profile');
+    const ids=await family.resolveProgressAccess(parent);
+    if(!ids?.childIds.includes(input.childId))throw Error('child not found');
+    const day=dailyQuest.day(now());
+    if(method==='GET'){
+     const offer=await questOffers.readQuestOffer(s.familyId,input.childId);
+     const saved=await progress.read(parent,input.childId);
+     return response(200,{day,gift:offer?.day===day?offer.gift:null,opened:offer?.day===day&&offer.opened,today:dailyQuest.counts(saved.progress.days[day],day)});
+    }
+    if(input.gift!==null&&!Object.hasOwn(dailyQuest.gifts,input.gift))throw Error('invalid gift');
+    const offer=await questOffers.updateQuestOffer(s.familyId,input.childId,old=>{
+     if(old?.day===day&&old.opened)return old;
+     return {day,gift:input.gift,opened:false};
+    });
+    return response(200,offer);
+   }
+   if(questOffers&&path==='/api/child/daily-quest'&&method==='POST'){
+    const s=await family.session(child);
+    if(s?.scope!=='child')return response(401,{error:'child sign-in required'});
+    const day=dailyQuest.day(now());
+    const saved=await progress.read(child,s.childId);
+    if(!dailyQuest.complete(saved.progress.days[day],day))return response(409,{error:'quest incomplete'});
+    const offer=await questOffers.updateQuestOffer(s.familyId,s.childId,old=>{
+     if(old?.day!==day||!Object.hasOwn(dailyQuest.gifts,old.gift)||old.opened)return old;
+     return {...old,opened:true};
+    });
+    if(!offer?.opened||offer.day!==day)return response(404,{error:'not found'});
+    return response(200,{day,available:true,gift:dailyQuest.gifts[offer.gift]});
+   }
    if(path==='/api/child/progress'){
     const s=await family.session(child);
     if(!s||s.scope!=='child')return response(401,{error:'child sign-in required'});
-    if(method==='GET')return response(200,{...await progress.read(child,s.childId),childId:s.childId});
-    return response(200,await progress.save(child,s.childId,data(event)));
+    const result=method==='GET'?{...await progress.read(child,s.childId),childId:s.childId}:await progress.save(child,s.childId,data(event));
+    if(!questOffers)return response(200,result);
+    const day=dailyQuest.day(now());
+    const offer=await questOffers.readQuestOffer(s.familyId,s.childId);
+    const available=offer?.day===day&&Object.hasOwn(dailyQuest.gifts,offer.gift);
+    return response(200,{...result,questEnvelope:{day,available,...(available&&offer.opened?{gift:dailyQuest.gifts[offer.gift]}:{})}});
    }
    return response(404,{error:'not found'});
   }catch(error){
