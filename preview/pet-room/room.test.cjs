@@ -83,9 +83,9 @@ test('pet and room controls render before loading 3D; fallback still reacts if d
  const main={innerHTML:'',focus(){}};
  const scene={dataset:{},isConnected:true,querySelectorAll:()=>[],classList:{add(){assert.fail('never mounted');}}};
  const canvas={closest:()=>scene};
- const window={requestAnimationFrame:cb=>renderQueue.push(cb),IslandsSound:{play:k=>sounds.push(k)}};
+ const window={WebGL2RenderingContext:function(){},requestAnimationFrame:cb=>renderQueue.push(cb),IslandsSound:{play:k=>sounds.push(k)}};
  const document={documentElement:{dataset:{}},addEventListener:(type,fn)=>listeners[type]=fn,
-  head:{append:script=>scripts.push(script)},createElement:name=>{assert.equal(name,'script');return {};},
+  head:{appendChild:script=>scripts.push(script)},createElement:name=>{assert.equal(name,'script');return {};},
   querySelector(sel){return sel==='#roomMain'?main:sel==='#petCanvas'?main.innerHTML.includes('petCanvas')?canvas:null:sel==='.space'?scene:nodes.get(sel)??null;}
  };
  const localStorage={getItem:k=>k===OLD?record(6):null,setItem(){}};
@@ -98,10 +98,12 @@ test('pet and room controls render before loading 3D; fallback still reacts if d
  assert.equal(scripts.length,1);
  assert.match(scripts[0].src,/pet-model-three\.js/);
  scripts[0].onerror();
+ assert.match(scripts[1].src,/pet-model-lite\.js/);
+ scripts[1].onerror();
  listeners.click({target:{closest:()=>({dataset:{action:'play'}})}});
  assert.equal(scene.dataset.reaction,'play');
  assert.deepEqual(sounds,['play']);
- assert.equal(scripts.length,1);
+ assert.equal(scripts.length,2);
 });
 
 test('five scarf variants show school or mission requirements, preview without unlocking and persist only on equip',()=>{

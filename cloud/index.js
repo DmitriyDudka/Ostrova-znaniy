@@ -48,7 +48,7 @@ exports.handler=async event=>{
   }
   const route=new URL(event.url??event.path??'/', 'https://placeholder.invalid').pathname;
   if(method==='GET'){
-   const petRoute=route.match(/^(\/preview)?\/pet-room(?:\/(room\.css|room\.js|room-theme\.js|missions\.js|pet-model-three\.js|three-LICENSE\.txt))?\/?$/);
+   const petRoute=route.match(/^(\/preview)?\/pet-room(?:\/(room\.css|room\.js|room-theme\.js|missions\.js|pet-model-(?:three|lite)\.js|three-LICENSE\.txt))?\/?$/);
    if(petRoute){
     const name=petRoute[2]??'index.html';
     const prefix=petRoute[1]?'/preview':'';

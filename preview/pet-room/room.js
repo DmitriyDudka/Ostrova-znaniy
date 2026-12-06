@@ -42,10 +42,10 @@ const roomExtras=[
  ['curtain','Персиковые шторы','обычный','curtain',null,'▥',6],
  ['desk','Простой стол без компьютера','обычный','desk',null,'▤',6]
 ];
-const gear=[...classics,...roomExtras].flatMap((g,i)=>[
+const gear=[...classics,...roomExtras].reduce((all,g,i)=>all.concat([
  [...g.slice(0,6),g[6]??0,palettes[0],g[0]],
  ...collection[g[0]].slice(1).map((title,j)=>[g[0]+'-'+(j+2),title,j>=2?'редкий':'обычный',g[3],null,g[5],7+j*3+i%3,palettes[j+1],g[0]])
-]);
+]),[]);
 const isFurniture=g=>['room','rug','plant','curtain','desk'].includes(g[3]);
 const gearOpen=(g,s)=>wardrobeSample||(g[4]?passed(s,g[4]):regular()>=g[6]);
 const itemById=id=>gear.find(g=>g[0]===id);
@@ -61,6 +61,8 @@ const foods={
 };
 const list=window.ISLANDS_ROOM_MISSIONS??[];
 const qs=s=>document.querySelector(s);
+const has=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+const fromPairs=pairs=>pairs.reduce((out,pair)=>(out[pair[0]]=pair[1],out),{});
 const main=qs('#roomMain');
 const theme=window.IslandsRoomTheme?.create({preview:!familyMode,onChange:applyTheme});
 const wardrobeSample=!familyMode&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('wardrobe')==='1';
@@ -72,7 +74,7 @@ function keep(raw){
  for(const m of list){const v=raw.best?.[m.id];if(Number.isInteger(v)&&v>=0&&v<=m.questions.length)n.best[m.id]=v;}
  for(const g of gear){if(raw.equipped?.[g[3]]===g[0]&&gearOpen(g,n))n.equipped[g[3]]=g[0];}
  n.fed=Number.isSafeInteger(raw.fed)&&raw.fed>=0?Math.min(raw.fed,1+Object.keys(n.best).filter(id=>passed(n,id)).length):0;
- n.mood=Object.hasOwn(moods,raw.mood)?raw.mood:'calm';if(Object.hasOwn(foods,raw.lastFood))n.lastFood=raw.lastFood;return n;
+ n.mood=has(moods,raw.mood)?raw.mood:'calm';if(has(foods,raw.lastFood))n.lastFood=raw.lastFood;return n;
 }
 function threshold(m){return Math.ceil(m.questions.length*.6);}
 function passed(s,id){const m=list.find(x=>x.id===id);return !!m&&(s.best[id]??0)>=threshold(m);}
@@ -89,7 +91,12 @@ const missionsWon=()=>list.filter(m=>passed(state,m.id)).length;
 const treats=()=>Math.max(0,1+missionsWon()-state.fed);
 function snd(kind,style){if(kind)window.IslandsSound?.play(kind,style);}
 function displayedGear(){const g=itemById(trying);return g?{...state.equipped,[g[3]]:g[0]}:state.equipped;}
-function modelState(){return {...displayedGear(),theme:theme?.resolved()??'day'};}
+function modelState(){return {...displayedGear(),mood:state.mood,theme:theme?.resolved()??'day'};}
+function liteState(){
+ const ids=displayedGear(),out=modelState();
+ for(const slot of ['hat','vest','watch','glasses','scarf']){const g=itemById(ids[slot]);if(g)out[slot]={id:g[8],color:gearPalette(ids,slot)};}
+ return out;
+}
 function baseGear(e,slot){return itemById(e[slot])?.[8]??'';}
 function gearPalette(e,slot){const g=itemById(e[slot]);return g&&g[0]!==g[8]?g[7]:'';}
 function zoomTo(value){zoom=Math.min(1.65,Math.max(.9,value));model?.setZoom?.(zoom);updateZoom(zoom);}
@@ -100,10 +107,10 @@ function applyTheme(){
  document.documentElement.dataset.theme=resolved;
  const selector=qs('#roomTheme');if(selector)selector.value=mode;
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',resolved==='night'?'#191429':'#f6f2ff');
- model?.setState(modelState());
+ if(model)model.setState(mode==='lite'?liteState():modelState());
 }
 function gearLayers(){
- const ids=displayedGear(),e=Object.fromEntries(Object.keys(ids).map(slot=>[slot,baseGear(ids,slot)]));
+ const ids=displayedGear(),e=fromPairs(Object.keys(ids).map(slot=>[slot,baseGear(ids,slot)]));
  return [
   e.vest&&'<path data-garment="vest" d="M75 132q14 15 35 14t36-14l11 22-4 36q-43 20-84 0l-4-36z" fill="#438b81" stroke="#286e67" stroke-width="2"/><path d="M110 145v47" stroke="#bce6cf" stroke-width="3"/><g fill="#eec279"><circle cx="117" cy="158" r="3"/><circle cx="117" cy="177" r="3"/></g>',
   e.scarf&&'<g data-garment="scarf" fill="#e97e8b" stroke="#b95072" stroke-width="2"><path d="M65 122q45 16 90 0l-3 15q-41 13-84 0z"/><path d="M134 131l20-1 8 45-18 3z"/><path d="M145 168l14-3" stroke="#ffc3ca"/></g>',
@@ -134,7 +141,7 @@ function requirement(g){
  return {label:g[6]+' разных школьных занятий',remaining:n?'Ещё '+n+' '+lessonWord(n)+'.':''};
 }
 function fitting(){
- if(!Object.hasOwn(collection,category))return '';
+ if(!has(collection,category))return '';
  const items=gear.filter(g=>g[8]===category),inRoom=isFurniture(items[0]),opened=items.filter(g=>gearOpen(g,state)).length;
  return `<section id="fittingPanel" class="fitting" tabindex="-1" aria-labelledby="fittingTitle"><header><div><h3 id="fittingTitle">${collection[category][0]}</h3><small>Открыто ${opened} из ${items.length}</small></div><button data-action="close-fit">Закрыть</button></header><div class="variants">${items.map(g=>{
   const open=gearOpen(g,state),on=state.equipped[g[3]]===g[0],trial=trying===g[0],need=requirement(g);
@@ -145,7 +152,7 @@ function roomScene(){
  const stage=missionsWon()>=6?'Мастер приключений':missionsWon()>=3?'Любопытная Плюша':'Малышка Плюша';
  const stats=Object.keys(collection).map(id=>{const items=gear.filter(g=>g[8]===id);return {id,items,open:items.filter(g=>gearOpen(g,state)).length};});
  const tray=entries=>entries.map(({id,items,open})=>`<button class="category" data-category="${id}" aria-expanded="${category===id}" aria-controls="fittingPanel"><span aria-hidden="true">${items[0][5]}</span><b>${collection[id][0]}</b><small>${open} из ${items.length} открыто</small></button>`).join('');
- return `<section class="room-layout"><article class="panel room-card">${petStage()}<div class="scene-controls row"><button data-action="spin" aria-label="Повернуть Плюшу">↻ Повернуть</button><button data-action="zoom-out" aria-label="Отдалить">−</button><output id="petZoom" aria-label="Масштаб">${Math.round(zoom*100)}%</output><button data-action="zoom-in" aria-label="Приблизить">+</button></div><p class="friendship"><b>${stage}</b> · ${missionsWon()} из ${list.length} миссий</p><p class="subtitle">Проведи по фигурке, чтобы повернуть. Разведи пальцы или нажми «+», чтобы приблизить.</p>
+ return `<section class="room-layout"><article class="panel room-card">${petStage()}<div class="scene-controls row"><button data-action="spin" aria-label="Повернуть Плюшу">↻ Повернуть</button><button data-action="zoom-out" aria-label="Отдалить">−</button><output id="petZoom" aria-label="Масштаб">${Math.round(zoom*100)}%</output><button data-action="zoom-in" aria-label="Приблизить">+</button></div><p class="friendship"><b>${stage}</b> · ${missionsWon()} из ${list.length} миссий</p><p id="roomGraphics" class="subtitle" hidden>Лёгкая графика. Плюшу можно крутить и приближать.</p><p class="subtitle">Проведи по фигурке, чтобы повернуть. Разведи пальцы или нажми «+», чтобы приблизить.</p>
  <div class="care row">${Object.entries(actions).filter(([id])=>id!=='feed').map(([id,[icon,label]])=>`<button data-action="${id}" ${id==='feed'&&!treats()?'disabled':''}>${icon} ${label}</button>`).join('')}</div><p class="mood" id="mood">${state.mood==='fed'&&state.lastFood?'Хрум! Плюша съела '+foods[state.lastFood].bite+'.':moods[state.mood]}</p><fieldset class="treat-picker"><legend>Что дать Плюше?</legend><div class="treat-choices">${Object.entries(foods).map(([id,x])=>`<button type="button" data-food="${id}" aria-pressed="${food===id}"><span aria-hidden="true">${x.emoji}</span> ${x.label}</button>`).join('')}</div><div class="treat-footer"><button class="primary" data-action="feed" ${treats()?'':'disabled'}>Покормить</button><span class="subtitle">Угощения: <b>${treats()}</b></span></div></fieldset><p class="subtitle">Новое угощение за каждую впервые пройденную миссию.</p></article>
  <article class="panel wardrobe"><h2>Гардероб</h2><p class="subtitle">Выбери вид вещи. Примерка ничего не меняет навсегда.</p><div class="gear-grid">${tray(stats.filter(x=>!isFurniture(x.items[0])))}</div><h2 class="decor-title">Обстановка</h2><div class="gear-grid">${tray(stats.filter(x=>isFurniture(x.items[0])))}</div><p class="subtitle">Школьные занятия: <b>${regular()}</b> · Миссии: <b>${missionsWon()} из ${list.length}</b></p>${fitting()}</article></section>`;
 }
@@ -160,44 +167,72 @@ function result(){
  const m=mission.data,good=mission.score>=threshold(m),newGear=gear.find(g=>g[4]===m.id);
  return `<section class="panel result ${good?'celebration':''}">${good?'<div class="sparkles" aria-hidden="true"><i>✧</i><i>✦</i><i>✷</i><i>✦</i><i>✧</i></div>':''}<span class="rare">${worldData[m.world].name}</span><h1>${good?'Ура! Миссия пройдена!':'Ты сделала первый шаг!'}</h1><p>Правильных ответов: <b>${mission.score} из ${m.questions.length}</b>.</p><p>${good?(mission.first&&newGear?'Новинка: '+newGear[1]+'. '+(newGear[3]==='room'?'Уже в домике!':'Плюша уже примерила её!')+' И ещё одно угощение.':'Лучший результат сохранён. Повтор не начисляет награду ещё раз.'):'Для новой награды нужно '+threshold(m)+' правильных ответа. Подсказки помогут в следующей попытке.'}</p>${mission.first&&newGear?petStage(true):''}<div class="row"><button class="primary" data-action="go-room">В домик</button><button data-action="back">К порталам</button><button data-mission="${m.id}">Повторить</button></div></section>`;
 }
-let waitingFor3D=false,failed3D=false;
+let waitingFor3D=false,failed3D=false,mode='';
+function showModel(){
+ const target=qs('#petCanvas'),scene=target?.closest('.space'),hint=qs('#roomGraphics');
+ if(!scene||!model)return;
+ model.setState(mode==='lite'?liteState():modelState());
+ scene.classList.add('rendered');
+ if(mode==='three')scene.classList.add('full-graphics');
+ if(hint)hint.hidden=mode!=='lite';
+}
 function upgradeModel(){
  const canvas=qs('#petCanvas');
- if(!canvas||failed3D)return;
- if(model){model.setState(modelState());qs('.space').classList.add('rendered');return;}
+ if(!canvas)return;
+ if(model){showModel();return;}
  if(waitingFor3D)return;
  waitingFor3D=true;
- // First paint the character and controls. Locked rooms never load the engine.
- const mount=()=>{
-  waitingFor3D=false;
-  const target=qs('#petCanvas');
-  if(!target)return;
-  const scene=target.closest('.space');
-  if(scene?.dataset.reaction){waitingFor3D=true;setTimeout(()=>{if(scene.isConnected)delete scene.dataset.reaction;mount();},1400);return;}
-  try{
-   model=window.IslandsPetModel?.mount(target,{initialZoom:zoom,onZoom:updateZoom,reducedMotion:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true});
-   if(model){model.setState(modelState());target.closest('.space')?.classList.add('rendered');}
-   else failed3D=true;
-  }catch{failed3D=true;}
+ const options=()=>({initialZoom:zoom,onZoom:updateZoom,reducedMotion:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true});
+ const loadScript=(src,onload,onerror)=>{
+  const script=document.createElement('script');
+  script.src=src;script.async=true;script.onload=onload;script.onerror=onerror;
+  document.head.appendChild(script);
  };
+ function mountLite(){
+  waitingFor3D=false;
+  let target=qs('#petCanvas');if(!target)return;
+  // A WebGL canvas cannot be reused with Canvas 2D.
+  const clean=target.cloneNode(false);
+  target.parentNode.replaceChild(clean,target);target=clean;
+  try{model=window.IslandsPetLite?.mount(target,options())||null;if(model){mode='lite';showModel();}}catch{model=null;}
+ }
+ function lite(){
+  failed3D=true;
+  if(window.IslandsPetLite){mountLite();return;}
+  waitingFor3D=true;
+  loadScript('pet-model-lite.js?v=25',mountLite,()=>{waitingFor3D=false;});
+ }
+ function mountThree(){
+  waitingFor3D=false;
+  const target=qs('#petCanvas');if(!target)return;
+  try{
+   model=window.IslandsPetModel?.mount(target,options())||null;
+   if(!model){lite();return;}
+   mode='three';showModel();
+   function lost(){
+    if(qs('#petCanvas')!==target||mode!=='three')return;
+    target.removeEventListener('webglcontextlost',lost);
+    target.closest('.space')?.classList.remove('rendered','full-graphics');
+    const old=model;model=null;mode='';
+    try{old?.destroy?.();}catch{}
+    lite();
+   }
+   target.addEventListener('webglcontextlost',lost);
+  }catch{try{model?.destroy?.();}catch{}model=null;mode='';lite();}
+ }
  const load=()=>{
   if(!qs('#petCanvas')){waitingFor3D=false;return;}
-  if(window.IslandsPetModel){mount();return;}
-  const script=document.createElement('script');
-  script.src='pet-model-three.js?v=23';
-  script.async=true;
-  script.onload=mount;
-  script.onerror=()=>{waitingFor3D=false;failed3D=true;};
-  document.head.append(script);
+  if(failed3D||typeof window.WebGL2RenderingContext!=='function'){lite();return;}
+  if(window.IslandsPetModel){mountThree();return;}
+  loadScript('pet-model-three.js?v=23',mountThree,lite);
  };
- const idle=()=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(load,{timeout:850}):setTimeout(load,80);
- // Even on WebKit without requestIdleCallback, paint the 2D room first.
+ const idle=()=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(load,{timeout:400}):setTimeout(load,30);
  if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>window.requestAnimationFrame(idle));else idle();
 }
 function draw(focus=false,reaction=null){
  const oldCanvas=qs('#petCanvas'),fitScroll=document.querySelector('.variants')?.scrollTop??0;
  const keepsModel=Boolean(model&&oldCanvas&&eligible()&&((!mission&&roomTab==='room')||(mission?.done&&mission.first)));
- if(!keepsModel){model?.destroy?.();model=null;}
+ if(!keepsModel){const old=model;model=null;mode='';old?.destroy?.();}
  applyTheme();
  if(!eligible())main.innerHTML=locked();
  else if(mission)main.innerHTML=mission.done?result():sceneStatus();
@@ -223,12 +258,12 @@ document.addEventListener('change',ev=>{
 function start(id){const m=list.find(x=>x.id===id);if(!eligible()||!m)return;category=null;trying=null;mission={data:m,i:0,score:0,choice:null,hint:false,done:false};snd('open');draw(true);}
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=d.action;
- if(d.level&&Object.hasOwn(levels,d.level)){level=d.level;snd();draw();qs('[data-level="'+level+'"]')?.focus();return;}
+ if(d.level&&has(levels,d.level)){level=d.level;snd();draw();qs('[data-level="'+level+'"]')?.focus();return;}
  if(d.mission){start(d.mission);return;}
- if(d.food&&Object.hasOwn(foods,d.food)&&!mission&&roomTab==='room'&&eligible()){
+ if(d.food&&has(foods,d.food)&&!mission&&roomTab==='room'&&eligible()){
   food=d.food;draw();qs('[data-food="'+food+'"]')?.focus({preventScroll:true});return;
  }
- if(d.category&&Object.hasOwn(collection,d.category)){
+ if(d.category&&has(collection,d.category)){
   category=d.category;trying=null;draw();
   qs('#fittingPanel')?.focus();
   if(window.matchMedia?.('(max-width: 720px)')?.matches)qs('.space')?.scrollIntoView?.({block:'start'});
@@ -254,7 +289,7 @@ document.addEventListener('click',ev=>{
   draw(true,newItem?'unlock':null);return;
  }
  if(a==='spin'){draw(false,'spin');qs('[data-action=spin]')?.focus();return;}
- if(Object.hasOwn(actions,a)){
+ if(has(actions,a)){
   if(a==='feed'&&!treats())return;
   const mood=actions[a][2];
   // Keep the mobile audio trigger synchronous inside the trusted click.
@@ -270,7 +305,7 @@ async function startRoom(){
   if(wardrobeSample){
    db='islands-plusha-room-v1:wardrobe-sample';
    const previous=safeRead(db);
-   state=previous?keep(previous):{...fresh(),best:Object.fromEntries(list.map(m=>[m.id,m.questions.length])),equipped:{scarf:'scarf'}};
+   state=previous?keep(previous):{...fresh(),best:fromPairs(list.map(m=>[m.id,m.questions.length])),equipped:{scarf:'scarf'}};
    const label=qs('.top .test');if(label)label.textContent='Примерка · все вещи открыты только в этом примере';
   }
   draw();return;

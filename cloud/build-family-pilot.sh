@@ -25,6 +25,7 @@ if [[ -f "$root/preview/build.py" ]]; then
  python3 "$root/preview/build.py" "$release/public/preview"
  python3 "$root/preview/build.py" "$release/public/learning-v9" --family
  cp "$release/public/learning-v9/index.html" "$release/public/study.html"
+ bash "$root/preview/pet-room/build-compat.sh" "$release/room-compat"
  python3 - "$root/preview/pet-room" "$release/public" <<'PYROOM'
 from pathlib import Path
 from shutil import copyfile
@@ -40,7 +41,10 @@ for route, mode, study, sound, label in [
  (out/'index.html').write_text(html)
  for f in ('room.css','room.js','room-theme.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
   copyfile(src/f,out/f)
+ for f in ('room.js','room-theme.js','pet-model-lite.js'):
+  copyfile(dst.parent/'room-compat'/f,out/f)
 PYROOM
+ rm -rf "$release/room-compat"
 fi
 out="${1:-$PWD/ostrova-android-pilot.zip}"
 [[ "$out" = /* ]] || out="$PWD/$out"

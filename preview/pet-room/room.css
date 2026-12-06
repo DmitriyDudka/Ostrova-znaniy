@@ -97,9 +97,9 @@ main{max-width:1310px}
 }
 
 /* WebGL draws both the dollhouse and the pet; flat decorations are fallback only. */
-.space.rendered :is(.room-trim,.room-stool,.room-plant,.room-light,.window,.shelf,.rug,.room-drapes,.room-desk-silhouette){display:none}
-.space.rendered{background:radial-gradient(ellipse at 50% 75%,#f3cebd,#e6cfea 60%,#e5d9f2)}
-[data-theme=night] .space.rendered{background:radial-gradient(ellipse at 50% 75%,#574169,#30273e 66%,#291e35)}
+.space.full-graphics :is(.room-trim,.room-stool,.room-plant,.room-light,.window,.shelf,.rug,.room-drapes,.room-desk-silhouette){display:none}
+.space.full-graphics{background:radial-gradient(ellipse at 50% 75%,#f3cebd,#e6cfea 60%,#e5d9f2)}
+[data-theme=night] .space.full-graphics{background:radial-gradient(ellipse at 50% 75%,#574169,#30273e 66%,#291e35)}
 .space:not(.award-space){aspect-ratio:1.48;min-height:254px;max-height:520px}
 .scene-emote i{top:53%}
 .treat-picker{border:1px solid var(--line);border-radius:14px;margin:12px 0 8px;padding:8px;min-width:0}.treat-picker legend{font-weight:750;font-size:.9rem;padding:0 5px}.treat-choices{display:flex;gap:6px;flex-wrap:wrap}.treat-choices button{padding:5px 8px;font-size:.84rem}
@@ -122,8 +122,10 @@ main{max-width:1496px}
 /* Edge-to-edge view: the canvas is a window into the room. */
 .room-card{padding-top:0}
 .room-card>.space:not(.award-space){margin-inline:calc(clamp(12px,3vw,22px)*-1);border-radius:22px 22px 0 0;aspect-ratio:1.24}
-.space.rendered{background:#e8b5c0}
-[data-theme=night] .space.rendered{background:#705771}
+.space.full-graphics{background:#e8b5c0}
+[data-theme=night] .space.full-graphics{background:#705771}
 @media(max-width:720px){
  .room-card>.space:not(.award-space){margin-inline:-7px;aspect-ratio:.97}
 }
+/* Explicit sides for older Android browsers which ignore the inset shorthand. */
+#petCanvas{top:0;right:0;bottom:0;left:0}

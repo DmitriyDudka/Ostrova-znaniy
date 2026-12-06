@@ -20,6 +20,7 @@ test('release serves and links the family room and isolates test room',async()=>
   assert.doesNotMatch(room.body,/src="pet-model-three/);
   assert.match(room.body,prefix?/href="\/preview\/#home"/:/href="\/study#home"/);
   assert.equal((await fetchAsset(prefix+'/pet-room/pet-model-three.js?v=2')).statusCode,200);
+  assert.match((await fetchAsset(prefix+'/pet-room/pet-model-lite.js?v=25')).body,/IslandsPetLite/);
   assert.equal((await fetchAsset(prefix+'/pet-room/room.css')).statusCode,200);
  }
  assert.equal((await fetchAsset('/pet-room')).headers.Location,'/pet-room/');
