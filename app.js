@@ -75,7 +75,7 @@ function profilePanel(){
  </form>
  <div class="photo-settings"><label class="secondary">Добавить фото <input id="learner-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
  ${local.photo?'<button type="button" class="secondary" data-action="remove-learner-photo">Убрать фото</button>':''}</div>
- <p class="tiny">Фото, фамилия, школа и увлечения остаются на этом устройстве. Имя и учебная памятка доступны и после входа с другого устройства.</p></section>
+ <p class="tiny">${window.islandsPilotChildId?'Данные и фото видны после входа в этот профиль на другом устройстве. Поля можно оставить пустыми.':'В тестовой игре данные и фото остаются только на этом устройстве.'}</p>${window.islandsPilotChildId?'<p id="learner-profile-sync" class="tiny" role="status">'+esc(window.islandsProfileSyncStatus??'Проверяем профиль в облаке…')+'</p>':''}</section>
  <section class="panel theme-panel"><h2>Оформление</h2>
  <fieldset class="theme-switch"><legend>Тема игры</legend><div class="theme-options">
  ${[['system','▣','Как в телефоне'],['day','☀','День'],['night','☾','Ночь']].map(([mode,icon,label])=>`<label class="theme-choice"><input type="radio" name="theme-mode" value="${mode}"${mode===theme?' checked':''}><span><i aria-hidden="true">${icon}</i>${label}</span></label>`).join('')}
@@ -116,8 +116,28 @@ function studyPanel(open=false){
 
 function render(scroll=true){const [page='home',id]=location.hash.slice(1).split('/');const m=document.querySelector('#main');m.innerHTML=page==='subject'?subject(id):page==='lesson'?quiz(id):page==='pets'?pets():page==='awards'?awards():page==='parent'?parent(!scroll&&document.querySelector('#study-recommendations')?.open):page==='profile'?learnerProfile():page==='result'?result():home();document.querySelector('#stars').textContent=stars();document.querySelector('#streak').textContent=streak();const avatar=document.querySelector('.avatar');const photo=window.islandsAppearance?.profile().photo;if(photo){const img=document.createElement('img');img.src=photo;img.alt='';avatar.replaceChildren(img);}else avatar.textContent=state.selected>=0?PETS[state.selected][1]:state.name[0];avatar.setAttribute('aria-label','Профиль '+state.name);document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===(['subject','lesson','result'].includes(page)?'home':page)));document.title=(page==='lesson'?LESSONS.find(l=>l.id===id)?.title+' · ':'')+'Острова знаний';if(scroll){window.scrollTo({top:0,behavior:'instant'});m.focus({preventScroll:true})}if(page==='parent')offlineStatus()}
 async function offlineStatus(){const el=document.querySelector('#offline-status');if(!el)return;try{const cached=await caches.open('islands-v7');const ready=(await cached.keys()).length>=6;el.textContent=ready?'Материалы сохранены для работы без интернета на этом адресе.':'Офлайн-копия ещё не готова. Откройте приложение через localhost или HTTPS и дождитесь загрузки.'}catch(e){el.textContent='Офлайн-копия недоступна на этом адресе. Через локальный HTTP-адрес телефона сервер на Mac должен работать.'}}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.start)return start(b.dataset.start);if(b.dataset.level){window.olympiadLevel=b.dataset.level;render(false);return}if(b.dataset.answer!==undefined)return answer(Number(b.dataset.answer));if(b.dataset.pet!==undefined){const i=Number(b.dataset.pet);if(i>=0&&i<state.hatched){state.selected=i;save();render(false);toast(PETS[i][0]+' теперь твой спутник')}return}switch(b.dataset.action){case 'remove-learner-photo':try{window.islandsAppearance.saveProfile({photo:''});render(false);toast('Фото удалено.');}catch{toast('Не удалось удалить фото.');}break;case 'next':next();break;case 'hint':{const l=LESSONS.find(l=>l.id===state.active?.id);if(l){recordStudy('hint','');save();const ds=document.querySelectorAll('details');ds[ds.length-1].open=true;ds[ds.length-1].scrollIntoView({block:'center',behavior:'smooth'})}break}case 'hatch':hatch();break;case 'export':{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ostrova-progress-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}case 'import':document.querySelector('#import-file').click();break}});
-document.addEventListener('submit',e=>{if(e.target.id==='number-answer'){e.preventDefault();const v=document.querySelector('#number-input').value.trim();if(/^\d+$/.test(v))answer(null,String(Number(v)));return}if(e.target.id!=='profile-form')return;e.preventDefault();const data=new FormData(e.target);if(window.islandsAppearance){try{window.islandsAppearance.saveProfile(Object.fromEntries(data));}catch{toast('Не удалось сохранить данные на этом устройстве.');return;}}state.name=String(data.get('name')).trim().slice(0,30)||'Исследовательница';state.school=String(data.get('school')).trim().slice(0,300);save();window.islandsProfileChanged?.({name:state.name,school:state.school});render(false);toast('Профиль сохранён')});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.start)return start(b.dataset.start);if(b.dataset.level){window.olympiadLevel=b.dataset.level;render(false);return}if(b.dataset.answer!==undefined)return answer(Number(b.dataset.answer));if(b.dataset.pet!==undefined){const i=Number(b.dataset.pet);if(i>=0&&i<state.hatched){state.selected=i;save();render(false);toast(PETS[i][0]+' теперь твой спутник')}return}switch(b.dataset.action){case 'remove-learner-photo':try{window.islandsAppearance.saveProfile({photo:''});window.islandsProfileChanged?.({photo:''});for(const avatar of document.querySelectorAll('.avatar,.learner-avatar'))avatar.textContent=state.name[0];b.remove();toast(window.islandsProfileChanged?'Фото убрано. Обновляем профиль на других устройствах…':'Фото удалено.');}catch{toast('Не удалось удалить фото.');}break;case 'next':next();break;case 'hint':{const l=LESSONS.find(l=>l.id===state.active?.id);if(l){recordStudy('hint','');save();const ds=document.querySelectorAll('details');ds[ds.length-1].open=true;ds[ds.length-1].scrollIntoView({block:'center',behavior:'smooth'})}break}case 'hatch':hatch();break;case 'export':{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ostrova-progress-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}case 'import':document.querySelector('#import-file').click();break}});
+document.addEventListener('submit',e=>{if(e.target.id==='number-answer'){e.preventDefault();const v=document.querySelector('#number-input').value.trim();if(/^\d+$/.test(v))answer(null,String(Number(v)));return}
+ if(e.target.id!=='profile-form')return;
+ e.preventDefault();
+ const data=new FormData(e.target),appearance=window.islandsAppearance;
+ const before={...appearance?.profile(),name:state.name,school:state.school};
+ const plain=(k,n)=>String(data.get(k)??'').trim().replace(/[\x00-\x1f\x7f]/g,'').slice(0,n);
+ const values={name:plain('name',30)||'Исследовательница',school:plain('school',300)};
+ for(const [k,n] of Object.entries({surname:60,schoolName:100,hobbies:300}))if(data.has(k))values[k]=plain(k,n);
+ // The cloud may have refreshed while this form had focus. Only write fields actually edited.
+ const changed=Object.fromEntries(Object.entries(values).filter(([k,v])=>{
+  const input=e.target.elements[k];
+  return before[k]!==v&&String(data.get(k)??'')!==input?.defaultValue;
+ }));
+ if(!Object.keys(changed).length){toast('Изменений нет.');return;}
+ try{appearance?.saveProfile(changed);}catch{toast('Не удалось сохранить данные на этом устройстве.');return;}
+ if(Object.hasOwn(changed,'name'))state.name=changed.name;
+ if(Object.hasOwn(changed,'school'))state.school=changed.school;
+ save();
+ window.islandsProfileChanged?.(changed);
+ render(false);toast(window.islandsProfileChanged?'Сохранено на устройстве. Синхронизируем профиль…':'Профиль сохранён.');
+});
 document.addEventListener('change',async e=>{
  const input=e.target;
  if(input.name==='theme-mode'&&input.checked){const ok=window.islandsAppearance?.setTheme(input.value);toast(ok?'Тема изменена.':'Тема изменена, но не сохранена.');return;}
@@ -128,6 +148,7 @@ document.addEventListener('change',async e=>{
    // Do not replace the form while someone is typing in it.
    const form=document.getElementById('profile-form');if(!form)return;
    window.islandsAppearance.saveProfile({photo});
+   window.islandsProfileChanged?.({photo});
    const photoTargets=document.querySelectorAll('.avatar,.learner-avatar');
    for(const target of photoTargets){const img=document.createElement('img');img.src=photo;img.alt='';target.replaceChildren(img);}
    const tools=document.querySelector('.photo-settings');
@@ -135,7 +156,7 @@ document.addEventListener('change',async e=>{
     const remove=document.createElement('button');remove.type='button';remove.className='secondary';
     remove.dataset.action='remove-learner-photo';remove.textContent='Убрать фото';tools.append(remove);
    }
-   toast('Фото сохранено только на этом устройстве.');
+   toast(window.islandsProfileChanged?'Фото сохранено на устройстве. Синхронизируем профиль…':'Фото сохранено только на этом устройстве.');
   }catch{toast('Не удалось открыть фото. Подойдут JPG, PNG или WebP до 12 МБ.');}
   finally{input.value='';}
   return;
@@ -159,10 +180,20 @@ document.addEventListener('change',async e=>{
 document.querySelector('#close-reward').addEventListener('click',()=>document.querySelector('#reward').close());window.addEventListener('hashchange',()=>render());window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{state=validate(JSON.parse(e.newValue));render(false)}catch(error){}}});
 if(window.islandsPilotChildId){
  window.islandsReadProgress=()=>state;
+ window.islandsReadProfile=()=>({...window.islandsAppearance?.profile(),name:state.name,school:state.school});
  window.islandsApplyCloudProfile=profile=>{
-  if(state.name===profile.name&&state.school===profile.school)return;
-  const next={...state,name:profile.name,school:profile.school};
-  localStorage.setItem(KEY,JSON.stringify(next));state=next;
+  const before=window.islandsReadProfile();
+  const next={...state};
+  if(typeof profile.name==='string')next.name=profile.name;
+  if(typeof profile.school==='string')next.school=profile.school;
+  const changes={};
+  for(const field of ['surname','schoolName','hobbies','photo'])if(typeof profile[field]==='string'&&profile[field]!==before[field])changes[field]=profile[field];
+  try{
+   if(Object.keys(changes).length)window.islandsAppearance?.saveProfile(changes);
+   if(state.name===next.name&&state.school===next.school&&!Object.keys(changes).length)return;
+   localStorage.setItem(KEY,JSON.stringify(next));state=next;
+  }catch{return;}
+  // Never wipe in-progress form edits on a server response.
   if(!state.active&&!document.activeElement?.closest('#profile-form'))render(false);
  };
  window.islandsApplyCloudProgress=remote=>{

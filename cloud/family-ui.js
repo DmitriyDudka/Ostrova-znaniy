@@ -130,20 +130,70 @@
    }finally{b.disabled=false;}
   });
   logout.addEventListener('click',async()=>{
-   if(locked||pendingProfile){accountStatus.textContent='Подожди завершения синхронизации перед выходом.';return;}
+   if(locked||Object.keys(pending).length){accountStatus.textContent='Подожди завершения синхронизации перед выходом.';return;}
    logout.disabled=true;
    try{await api('/api/child/logout',{});location.replace('/child');}
    catch{accountStatus.textContent='Не удалось выйти. Попробуй ещё раз.';logout.disabled=false;}
   });
   let locked=false,queued=false,timer=null;
-  let pendingProfile=null;
+  let profileVersions={},pending={},profileReady=false,checkProfile=true;
   const pendingKey='islands-profile-pending-'+window.islandsPilotChildId;
-  try{pendingProfile=JSON.parse(localStorage.getItem(pendingKey));}catch{}
-  window.islandsProfileChanged=profile=>{
-   pendingProfile=profile;
-   try{localStorage.setItem(pendingKey,JSON.stringify(profile));}catch{}
+  const versionKey='islands-profile-versions-'+window.islandsPilotChildId;
+  const allowed=['name','school','surname','schoolName','hobbies','photo'];
+  function readLocal(key){try{return JSON.parse(localStorage.getItem(key))??{};}catch{return {};}}
+  function storeLocal(key,value){try{if(Object.keys(value).length)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);}catch{}}
+  const prior=readLocal(pendingKey),legacy=prior.format!==2;
+  for(const field of allowed){
+   const value=legacy?prior[field]:prior.fields?.[field]?.value;
+   if(typeof value==='string')pending[field]={value,...(legacy?{}:{base:prior.fields[field].base})};
+  }
+  profileVersions=readLocal(versionKey);
+  function profileStatus(message){
+   window.islandsProfileSyncStatus=message;
+   const inline=document.getElementById('learner-profile-sync');
+   if(inline)inline.textContent=message;
+  }
+  profileStatus('Проверяем профиль в облаке…');
+  function persistQueue(){storeLocal(pendingKey,Object.keys(pending).length?{format:2,fields:pending}:{});}
+  window.islandsProfileChanged=changes=>{
+   for(const [field,value] of Object.entries(changes)){
+    if(!allowed.includes(field)||typeof value!=='string')continue;
+    const base=Object.hasOwn(pending,field)?pending[field].base:profileVersions[field];
+    pending[field]={value,base};
+   }
+   persistQueue();
+   profileStatus('Сохранено на этом устройстве. Синхронизируем…');
    window.islandsProgressChanged();
   };
+  async function syncProfile(){
+   let current=await api('/api/child/profile');
+   if(!current.versions)throw Error('profile unavailable');
+   if(!profileReady){
+    const fromDevice=window.islandsReadProfile();
+    const migration=Object.fromEntries(allowed.filter(k=>fromDevice[k]&&(k!=='name'||fromDevice[k]!=='Исследовательница')&&!Object.hasOwn(current.profile??{},k)&&!Object.hasOwn(pending,k)).map(k=>[k,fromDevice[k]]));
+    if(Object.keys(migration).length)current=await api('/api/child/profile',{patch:migration,migration:true});
+    profileReady=true;
+   }
+   let conflicts=[];
+   if(Object.keys(pending).length){
+    const sent={...pending};
+    const patch=Object.fromEntries(Object.entries(sent).map(([field,entry])=>[field,entry.value]));
+    const base=Object.fromEntries(Object.entries(sent).filter(([,entry])=>entry.base!==undefined).map(([field,entry])=>[field,entry.base]));
+    current=await api('/api/child/profile',{patch,base});
+    conflicts=current.conflicts??[];
+    for(const [field,entry] of Object.entries(sent)){
+     if(pending[field]===entry)delete pending[field];
+     else if(pending[field]&&!conflicts.includes(field))pending[field].base=current.versions[field];
+    }
+    persistQueue();
+   }
+   profileVersions=current.versions;
+   storeLocal(versionKey,profileVersions);
+   // New edits made while the request was in flight remain local and in the queue.
+   const synced=Object.fromEntries(Object.entries(current.profile??{}).filter(([field])=>!Object.hasOwn(pending,field)));
+   window.islandsApplyCloudProfile(synced);
+   return conflicts.length>0;
+  }
   async function sync(){
    if(locked){queued=true;return;}
    locked=true;
@@ -155,29 +205,23 @@
     window.islandsApplyCloudProgress(result.progress);
     window.islandsLearningReady=true;window.islandsLearningOffline=false;
     if(first&&(location.hash==='#compass'||location.hash==='#expedition'))window.islandsRefreshLearning?.();
-    let profileResult;
-    const submitted=pendingProfile;
-    if(submitted){
-     profileResult=await api('/api/child/profile',submitted);
-     if(pendingProfile===submitted){
-      pendingProfile=null;
-      try{localStorage.removeItem(pendingKey);}catch{}
-     }
-    }else{
-     profileResult=await api('/api/child/profile');
-     if(!pendingProfile&&!profileResult.profile&&(snapshot.name!=='Исследовательница'||snapshot.school)){
-      profileResult=await api('/api/child/profile',{name:snapshot.name,school:snapshot.school,initialize:true});
-     }
+    let conflict=false;
+    if(checkProfile||!profileReady||Object.keys(pending).length){
+     try{
+      checkProfile=false;conflict=await syncProfile();
+      profileStatus(conflict?'Поле изменили на другом устройстве. Показали актуальные данные.':Object.keys(pending).length?'Синхронизируем профиль…':'Профиль сохранён в облаке.');
+     }catch(e){checkProfile=true;throw e;}
     }
-    if(!pendingProfile&&profileResult.profile)window.islandsApplyCloudProfile(profileResult.profile);
-    help(pendingProfile?'Сохраняем изменения…':'Прогресс сохранён в облаке.');
-   }catch(e){if(!window.islandsLearningReady){window.islandsLearningOffline=true;window.islandsRefreshLearning?.();}help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
+    help(conflict?'Одно из полей уже изменилось на другом устройстве. Показали актуальные данные.':Object.keys(pending).length?'Сохраняем изменения…':'Прогресс и профиль сохранены в облаке.');
+   }catch(e){if(checkProfile||Object.keys(pending).length)profileStatus(e.status===401?'Войди снова, чтобы синхронизировать профиль.':'Нет связи с облаком. Данные на этом устройстве не пропадут.');if(!window.islandsLearningReady){window.islandsLearningOffline=true;window.islandsRefreshLearning?.();}help(e.status===401?'Вход истёк. Войди снова или попроси новое приглашение.':'Локальная копия остаётся на устройстве. Повторим при подключении.');}
    finally{locked=false;if(queued){queued=false;sync();}}
   }
   window.islandsProgressChanged=()=>{clearTimeout(timer);timer=setTimeout(sync,300);};
-  addEventListener('online',sync);
-  addEventListener('focus',sync);
-  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=16':'/app.js?v=8';
+  const refresh=()=>{checkProfile=true;sync();};
+  addEventListener('online',refresh);
+  addEventListener('focus',refresh);
+  addEventListener('pageshow',e=>{if(e.persisted)refresh();});
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=18':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

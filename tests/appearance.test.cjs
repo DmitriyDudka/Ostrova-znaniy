@@ -8,16 +8,19 @@ function browser(existing=new Map(),photoTools={}) {
  const device={matches:false,addEventListener(_,f){this.changed=f;}};
  const document={documentElement:{dataset:{}},querySelector:()=>null};
  if(photoTools.createElement)document.createElement=photoTools.createElement;
- const window={islandsPilotChildId:'test-child'};
+ const listeners={};
+ const window={islandsPilotChildId:'test-child',addEventListener:(k,fn)=>{listeners[k]=fn;}};
  const localStorage={getItem:k=>existing.get(k)??null,setItem:(k,v)=>existing.set(k,v)};
  vm.runInNewContext(text,{matchMedia:()=>device,document,window,localStorage,createImageBitmap:photoTools.createImageBitmap});
- return {device,document,window,app:window.islandsAppearance,storage:existing};
+ return {device,document,window,listeners,app:window.islandsAppearance,storage:existing};
 }
 test('system mode tracks the phone and manual modes survive a reload',()=>{
  const a=browser();assert.equal(a.document.documentElement.dataset.theme,'day');
  a.device.matches=true;a.device.changed();assert.equal(a.document.documentElement.dataset.theme,'night');
  a.app.setTheme('day');a.device.changed();assert.equal(a.document.documentElement.dataset.theme,'day');
  a.app.setTheme('night');assert.equal(browser(a.storage).document.documentElement.dataset.theme,'night');
+ a.storage.set('islands-theme-v1','day');a.listeners.pageshow();assert.equal(a.document.documentElement.dataset.theme,'day');
+ a.storage.set('islands-theme-v1','night');a.listeners.storage({key:'islands-theme-v1'});assert.equal(a.document.documentElement.dataset.theme,'night');
 });
 test('private profile and image are stored only under the current child ID',async()=>{
  const a=browser();

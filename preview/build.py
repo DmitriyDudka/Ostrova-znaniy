@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=13"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '')+'"></script>' for x in ('learning-state','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=18"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -34,11 +34,14 @@ else:
  base=base[:start]+''.join(f'<script src="/preview/{x}.js"></script>' for x in ('content','olympiads','extra-content','learning','ui','app'))+'</body></html>'
 prefix='/learning-v9/' if family else '/preview/'
 room='/pet-room/' if family else '/preview/pet-room/'
-base=base.replace('<a href="#awards" data-nav="awards">','<a href="'+room+'">✦ <span>Домик Плюши</span></a><a href="#awards" data-nav="awards">',1)
+door='<a class="plusha-nav" href="'+room+'"><span class="plusha-door" aria-hidden="true">⌂</span><span class="plusha-nav-text"><strong>Домик Плюши</strong><small data-plusha-hint></small></span><span aria-hidden="true">›</span></a>'
+base=change(base,'</nav>','</nav>'+door)
+series='<a class="stat-link series-stat" href="#awards" aria-label="Дни занятий подряд: открыть достижения"><svg class="series-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="5"/><path d="M7.5 3.5v4m9-4v4M3 10h18m-12 5 2 2 4-4"/></svg><span><b id="streak">0 дней</b><small>подряд</small></span></a>'
+base=change(base,'<a class="stat-link" href="#awards" aria-label="Дни занятий подряд: открыть достижения">🔥 <b id="streak">0</b></a>',series)
 base=base.replace('<div class="header-stats">','<div class="header-stats"><button type="button" class="sound-toggle" data-island-sound aria-pressed="true">Звук: вкл.</button>',1)
 launch='<script src="/reminders-ui.js?v=15"></script>' if family else '<script src="/preview/app.js"></script>'
 base=base.replace(launch,'<script src="'+prefix+'sound.js?v=16"></script>'+launch,1)
-if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=16')
+if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=18').replace('/appearance.js?v=8','/appearance.js?v=18')
 put('index.html',base)
 put('sound.js',load('preview/sound.js'))
 put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
@@ -133,4 +136,10 @@ s=change(s,"recordStudy('answer',a.choice);if(a.choice===q.answer)","recordStudy
 s=change(s,"state.active=null;save();location.hash='result';render()","state.active=null;save();window.IslandsSound?.play(previewResult(a.score,l.questions.length).min?'win':'encourage');location.hash='result';render()")
 s=change(s,"case 'preview-audio':previewSpeak();","case 'preview-audio':window.IslandsSound?.cancel();previewSpeak();")
 s=change(s,"document.querySelector('#reward').showModal()","window.IslandsSound?.play('open');document.querySelector('#reward').showModal()")
+s=change(s,"document.querySelector('#streak').textContent=streak();","document.querySelector('#streak').textContent=seriesText();document.querySelectorAll('[data-plusha-hint]').forEach(el=>{el.textContent=plushaHint();});")
+s=change(s,'function coreLessons(){','function seriesText(){const n=streak(),m=n%100,k=n%10;return n+\' \'+(m>=11&&m<=14?\'дней\':k===1?\'день\':k>=2&&k<=4?\'дня\':\'дней\');}\nfunction plushaHint(){const n=Object.keys(state.completed).filter(id=>/^(math|russian|reading|world|english)-[0-9]+$/.test(id)).length;return n>=6?\'Плюша ждёт тебя!\':\'Для открытия: \'+n+\' из 6 занятий\';}\nfunction seriesPanel(){return `<section class="panel series-panel"><b>${seriesText()} подряд</b><p>Засчитывается каждый день, когда ты закончила хотя бы одно занятие. Серия показывает регулярность, а звёзды — твои результаты.</p></section>`;}\nfunction coreLessons(){')
+s=change(s,'<aside class="side-column">${reserveHome()}','<aside class="side-column">'+door.replace('class="plusha-nav"','class="plusha-nav plusha-card plusha-home-shortcut"')+'${reserveHome()}')
+s=change(s,'${reservePanel()}<h2>',door.replace('class="plusha-nav"','class="plusha-nav plusha-card"')+'${reservePanel()}<h2>')
+s=change(s,'Твои старания превращаются в маленькие победы.</p>','Твои старания превращаются в маленькие победы.</p>${seriesPanel()}')
+s=change(s,'звёзд за знания</span></div>','звёзд за знания</span></div><div class="stat"><b>${seriesText()}</b><span>серия занятий</span></div>')
 put('app.js',s)

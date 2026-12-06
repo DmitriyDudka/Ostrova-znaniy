@@ -13,6 +13,8 @@ test('release serves and links the family room and isolates test room',async()=>
   const room=await fetchAsset(prefix+'/pet-room/');
   assert.equal(room.statusCode,200);
   assert.match(room.body,prefix?/data-room-mode="preview"/:/data-room-mode="family"/);
+  assert.match(room.body,/Открываем дверцу/);
+  assert.doesNotMatch(room.body,/src="pet-model-three/);
   assert.match(room.body,prefix?/href="\/preview\/#home"/:/href="\/study#home"/);
   assert.equal((await fetchAsset(prefix+'/pet-room/pet-model-three.js?v=2')).statusCode,200);
   assert.equal((await fetchAsset(prefix+'/pet-room/room.css')).statusCode,200);
@@ -28,15 +30,33 @@ async function openRoom(signedIn){
  const doc={body:{dataset:{roomMode:'family',studyUrl:'/study'}},documentElement:{dataset:{}},addEventListener(){},querySelector:x=>x==='#petCanvas'?null:node};
  const ctx={window:{},document:doc,localStorage:{getItem:k=>{keys.push(k);return null;}},fetch:async(url,options)=>{
   received.push({url,options});
-  return url.endsWith('/session')?{ok:signedIn,status:signedIn?200:401,json:async()=>({childId:id})}:{ok:true,status:200,json:async()=>({progress:{completed:Object.fromEntries(Array.from({length:6},(_,i)=>['math-'+(i+1),{}]))}})};
+  return {ok:signedIn,status:signedIn?200:401,json:async()=>({childId:id,progress:{completed:Object.fromEntries(Array.from({length:6},(_,i)=>['math-'+(i+1),{}]))}})};
  }};
  for(const JS of ['missions.js','room.js'])vm.runInNewContext(fs.readFileSync(path.join(build,'public/pet-room',JS),'utf8'),ctx);
  await new Promise(resolve=>setImmediate(resolve));
  return {live,received,keys,id};
 }
 test('family room unlocks on cloud progress using only scoped GETs; guests cannot open profiles',async()=>{
- const user=await openRoom(true);assert.deepEqual(user.received.map(x=>x.url),['/api/child/session','/api/child/progress']);
+ const user=await openRoom(true);assert.deepEqual(user.received.map(x=>x.url),['/api/child/progress']);
  assert(user.received.every(x=>x.options.method===undefined));assert.match(user.live.html,/petCanvas/);
  assert(user.keys.every(k=>k.endsWith(user.id)));
  const guest=await openRoom(false);assert.equal(guest.received.length,1);assert.equal(guest.keys.length,0);assert.match(guest.live.html,/Сначала войди/);
+});
+
+test('combined child-progress read obtains the identifier from the session, not the request',async()=>{
+ const {createHttpHandler}=require(path.join(build,'http.cjs'));
+ const expected='aed11111-2222-4333-8444-555555555555';
+ const token='c'.repeat(43),calls=[];
+ const handler=createHttpHandler({
+  origin:'https://islands.local',
+  family:{session:async value=>value===token?{scope:'child',childId:expected}:null},
+  progress:{read:async(...all)=>{calls.push(all);return {revision:1,progress:{completed:{}}};}}
+ });
+ const route='/api/child/progress';
+ const req={httpMethod:'GET',path:route,queryStringParameters:{childId:'another-child'}};
+ assert.equal((await handler(req)).statusCode,401);
+ const actual=await handler({...req,headers:{cookie:'__Host-islands-child='+token}});
+ assert.equal(actual.statusCode,200);
+ assert.equal(JSON.parse(actual.body).childId,expected);
+ assert.deepEqual(calls,[[token,expected]]);
 });

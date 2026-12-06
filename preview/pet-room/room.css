@@ -21,3 +21,39 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;min-he
 .model-fallback{inset:5% 22% 1%;background:none;pointer-events:none}
 .model-fallback svg{height:100%;width:100%}
 #petCanvas:focus-visible{outline:3px solid #eca33e;outline-offset:-5px;border-radius:17px}
+
+/* Warm moonlight, independent room decorations, and a compact theme picker. */
+.theme-control{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.92rem}
+.theme-control select{font:inherit;font-weight:650;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:8px 8px;min-height:44px;max-width:100%}
+.theme-control select:focus-visible{outline:3px solid #eca33e;outline-offset:3px}
+[data-theme=night] .space{background:radial-gradient(ellipse at 79% 26%,#8679d044,transparent 58%),linear-gradient(172deg,#282341 0%,#3f345a 63%,#4a3651 63.5%,#66506e 100%)}
+[data-theme=night] .space.room-lantern{background:radial-gradient(ellipse at 19% 46%,#ffbe5a56,transparent 58%),linear-gradient(172deg,#2c2549 0%,#48395e 63%,#583c52 63.5%,#78515c 100%)}
+[data-theme=night] .space.room-starroom{background:radial-gradient(ellipse at 80% 25%,#7775eb71,transparent 64%),linear-gradient(172deg,#1d2347 0%,#3b3d68 63%,#3c3250 63.5%,#634c72 100%)}
+[data-theme=night] .window{background:linear-gradient(145deg,#222749,#44436f 72%,#9582b9);border-color:#a88baf;color:#f4dfb9}
+[data-theme=night] .room-starroom .window{background:linear-gradient(160deg,#141e45,#5750aa 72%,#7766c7);box-shadow:0 0 24px #8a84ff49}
+.room-light{display:none;position:absolute;left:13%;top:24%;height:13%;aspect-ratio:.86;border-radius:22% 22% 30% 30%;transform:rotate(-7deg);background:radial-gradient(ellipse,#ffeec7,#f3ae63);border:2px solid #805169;box-shadow:0 0 26px 4px #ffbf7095;z-index:0}
+.room-light::before{content:'';position:absolute;top:-25%;left:30%;width:40%;height:24%;border:2px solid #805169;border-bottom:0;border-radius:50% 50% 0 0}
+.room-lantern .room-light{display:block}
+.award-space{max-width:420px;min-height:170px;height:clamp(170px,42vw,240px);margin:14px auto 18px}
+.item:has(button[aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--accent)}
+.scene-emote{position:absolute;z-index:2;inset:0;pointer-events:none;overflow:hidden}
+.scene-emote i{font-style:normal;position:absolute;left:calc(50% + var(--shift));top:42%;opacity:0;color:#a86bbb;text-shadow:0 1px 5px #fff3;font-size:clamp(1.05rem,3vw,1.8rem)}
+.scene-emote i:nth-child(1){--shift:-24%;--i:0}
+.scene-emote i:nth-child(2){--shift:14%;--i:1}
+.scene-emote i:nth-child(3){--shift:24%;--i:2}
+.space[data-reaction] .scene-emote i{animation:pet-emote 1.24s cubic-bezier(.16,.66,.28,1) both;animation-delay:calc(.07s * var(--i))}
+.space:is([data-reaction=unlock],[data-reaction=equip],[data-reaction=play]) .scene-emote i{color:#ffd27c;text-shadow:0 2px 6px #57367a}
+.space[data-reaction=feed] .scene-emote i{color:#cf7150}
+.space[data-reaction=pat] .scene-emote i{color:#f18bac}
+.space[data-reaction=feed] .model-fallback{animation:pet-chew .8s ease-in-out}
+.space[data-reaction=pat] .model-fallback{animation:pet-lean 1s ease-in-out}
+.space:is([data-reaction=play],[data-reaction=unlock],[data-reaction=equip],[data-reaction=spin]) .model-fallback{animation:pet-hop .8s ease-in-out}
+@keyframes pet-emote{0%{opacity:0;transform:translateY(15px) scale(.5)}25%{opacity:1}78%{opacity:.9}100%{opacity:0;transform:translateY(-46px) scale(1.12)}}
+@keyframes pet-chew{0%,100%{transform:none}20%,55%{transform:translateY(3%) scale(1.03,.96)}39%,74%{transform:translateY(-2%) scale(.99,1.02)}}
+@keyframes pet-lean{0%,100%{transform:none}45%,70%{transform:rotate(7deg) translateX(4%)}}
+@keyframes pet-hop{0%,100%{transform:none}25%{transform:translateY(-10%) rotate(-7deg)}60%{transform:translateY(-5%) rotate(5deg)}}
+@media(max-width:385px){.top .controls{width:100%;justify-content:space-between}.theme-control{gap:4px}.theme-control select{max-width:180px}}
+
+/* Until the engine is ready, the character and controls use the vector scene. */
+.space:not(.rendered) #petCanvas{visibility:hidden;pointer-events:none}
+@media (pointer:coarse){.room-card .row button,.top>a{min-height:48px}.top>a{display:inline-flex;align-items:center}}

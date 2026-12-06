@@ -10,6 +10,9 @@
   document.documentElement.dataset.theme=dark?'night':'day';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#17142a':'#7151cc');
  }
+ const restoreTheme=()=>{mode=validTheme(get(themeKey));paint();};
+ window.addEventListener('pageshow',restoreTheme);
+ window.addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)restoreTheme();});
  system.addEventListener?.('change',paint);paint();
  const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;
  const photoPattern=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;

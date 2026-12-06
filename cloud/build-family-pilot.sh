@@ -38,7 +38,7 @@ for route, mode, study, sound, label in [
  out.mkdir(parents=True,exist_ok=True)
  html=(src/'index.html').read_text().replace('__ROOM_MODE__',mode).replace('__STUDY_URL__',study).replace('__SOUND_URL__',sound).replace('__ROOM_LABEL__',label)
  (out/'index.html').write_text(html)
- for f in ('room.css','room.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
+ for f in ('room.css','room.js','room-theme.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
   copyfile(src/f,out/f)
 PYROOM
 fi

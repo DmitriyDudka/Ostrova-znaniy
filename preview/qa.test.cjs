@@ -159,3 +159,27 @@ test('every Compass card can be drawn, answered both ways, and completed',()=>{
  }
  assert.equal(ids.size,30);
 });
+
+test('series uses readable Russian labels and the room counts only regular lessons',()=>{
+ const {evalJs:e,node}=boot();
+ e("state.days={}; state.completed={};");
+ assert.equal(e('seriesText()'),'0 дней');
+ e("state.days={[today()]:['math-1']};");
+ assert.equal(e('seriesText()'),'1 день');
+ for(let i=1;i<3;i++)e("(()=>{const d=new Date();d.setDate(d.getDate()-"+i+");state.days[[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')]=['math-1'];})()");
+ assert.equal(e('seriesText()'),'3 дня');
+ assert.match(e('awards()'),/3 дня подряд/);
+ assert.equal(e("state.completed={'daily-radio':{},'olympiad-mock':{},...Object.fromEntries(Array.from({length:5},(_,i)=>['math-'+(i+1),{}]))}; plushaHint()"),'Для открытия: 5 из 6 занятий');
+ assert.equal(e("state.completed['russian-1']={}; plushaHint()"),'Плюша ждёт тебя!');
+ assert.match(e('pets()'),/class="plusha-nav plusha-card"/);
+});
+
+test('study has four navigation links, an independent room shortcut, and no fire indicator',()=>{
+ const html=fs.readFileSync(join(dir,'index.html'),'utf8');
+ const nav=html.match(/<nav aria-label="Основное меню">([\s\S]*?)<\/nav>/)[1];
+ assert.equal((nav.match(/data-nav=/g)||[]).length,4);
+ assert.doesNotMatch(nav,/Плюши/);
+ assert.match(html,/<\/nav><a class="plusha-nav"/);
+ assert.doesNotMatch(html,/🔥/);
+ assert.match(html,/class="series-icon"/);
+});

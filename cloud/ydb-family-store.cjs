@@ -56,14 +56,12 @@ function createYdbFamilyStore(sql){
    return true;
   }),
   readProfile:(family,child)=>read(sql,'learner-profiles',binding(family,child)),
-  writeProfile:(family,child,profile,initialize)=>sql.transaction(async tx=>{
+  updateProfile:(family,child,update)=>sql.transaction(async tx=>{
    const key=binding(family,child);
-   if(initialize){
-    const previous=await read(tx,'learner-profiles',key);
-    if(previous)return previous;
-   }
-   await put(tx,'learner-profiles',key,profile);
-   return profile;
+   const previous=await read(tx,'learner-profiles',key);
+   const result=update(previous);
+   if(JSON.stringify(previous)!==JSON.stringify(result.profile))await put(tx,'learner-profiles',key,result.profile);
+   return result;
   }),
   createInvite:(k,row)=>put(sql,'invites',k,row),takeInvite:(k,now)=>take('invites',k,r=>r.expiresAt>now)
  };

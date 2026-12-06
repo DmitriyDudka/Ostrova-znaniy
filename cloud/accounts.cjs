@@ -34,6 +34,59 @@ function normalizeProfile(input){
  if(!name||name.length>30||school.length>300||/[\x00-\x1f\x7f]/.test(name+school))throw Error('invalid profile');
  return {name,school};
 }
+const profileLimits={name:30,school:300,surname:60,schoolName:100,hobbies:300,photo:120000};
+function safeAvatar(bytes){
+ if(bytes.length<32||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)return false;
+ let sizeSeen=false,i=2;
+ while(i+4<bytes.length&&bytes[i]===255){
+  while(bytes[i]===255)i++;
+  const marker=bytes[i++];
+  if(marker===0xda)return sizeSeen;
+  if(i+1>=bytes.length)return false;
+  const length=bytes.readUInt16BE(i);
+  if(length<2||i+length>bytes.length-2)return false;
+  if(marker===0xc0||marker===0xc1||marker===0xc2){
+   if(sizeSeen||length<8||bytes[i+2]!==8)return false;
+   const h=bytes.readUInt16BE(i+3),w=bytes.readUInt16BE(i+5);
+   if(!w||!h||w>512||h>512)return false;
+   sizeSeen=true;
+  }
+  i+=length;
+ }
+ return false;
+}
+function profileFields(input,{migration=false}={}){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('invalid profile');
+ const patch={};
+ for(const [field,limit] of Object.entries(profileLimits)){
+  if(!Object.hasOwn(input,field))continue;
+  const raw=input[field];
+  if(typeof raw!=='string'||raw.length>limit||/[\x00-\x1f\x7f]/.test(raw))throw Error('invalid profile');
+  const value=raw.trim();
+  if(field==='name'&&!value)throw Error('invalid profile');
+  if(field==='photo'&&value){
+   const image=value.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+   const bytes=image&&Buffer.from(image[1],'base64');
+   if(!bytes||bytes.toString('base64')!==image[1]||!safeAvatar(bytes))throw Error('invalid profile photo');
+  }
+  if(!migration||value)patch[field]=value;
+ }
+ if(!Object.keys(patch).length)throw Error('invalid profile');
+ return patch;
+}
+const profileStamp=(p,field)=>typeof p?.[field]==='string'?hashed(p[field]):null;
+const profileVersions=p=>Object.fromEntries(Object.keys(profileLimits).map(field=>[field,profileStamp(p,field)]));
+function mergeLearnerProfile(previous,patch,{migration=false,base=null}={}){
+ const profile={...(previous??{})},conflicts=[];
+ for(const [field,value] of Object.entries(patch)){
+  if(migration&&Object.hasOwn(profile,field))continue;
+  if(base&&Object.hasOwn(base,field)&&profileStamp(profile,field)!==base[field]&&profile[field]!==value){conflicts.push(field);continue;}
+  profile[field]=value;
+ }
+ if(!profile.name)profile.name='Исследовательница';
+ if(typeof profile.school!=='string')profile.school='';
+ return {profile,conflicts};
+}
 function createAccounts({store,family,now=Date.now,deriveKey=kdf}){
  async function child(token){
   const s=await family.session(token);
@@ -66,12 +119,30 @@ function createAccounts({store,family,now=Date.now,deriveKey=kdf}){
  }
  async function getProfile(token){
   const s=await child(token);
-  return {profile:await store.readProfile(s.familyId,s.childId)};
+  const profile=await store.readProfile(s.familyId,s.childId);
+  return {profile,versions:profileVersions(profile)};
  }
  async function putProfile(token,input){
-  const s=await child(token),profile=normalizeProfile(input);
-  return {profile:await store.writeProfile(s.familyId,s.childId,profile,input.initialize===true)};
+  const s=await child(token);
+  if(input.patch){
+   const migration=input.migration===true,patch=profileFields(input.patch,{migration});
+   let base=null;
+   if(!migration&&input.base!==undefined){
+    if(!input.base||typeof input.base!=='object'||Array.isArray(input.base))throw Error('invalid profile');
+    base={};
+    for(const field of Object.keys(patch))if(Object.hasOwn(input.base,field)){
+     const value=input.base[field];
+     if(value!==null&&(typeof value!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(value)))throw Error('invalid profile version');
+     base[field]=value;
+    }
+   }
+   const result=await store.updateProfile(s.familyId,s.childId,previous=>mergeLearnerProfile(previous,patch,{migration,base}));
+   return {...result,versions:profileVersions(result.profile)};
+  }
+  const patch=normalizeProfile(input);
+  const updated=await store.updateProfile(s.familyId,s.childId,previous=>input.initialize===true&&previous?{profile:previous}:{profile:mergeLearnerProfile(previous,patch).profile});
+  return {profile:updated.profile};
  }
  return {enroll,signIn,info,getProfile,putProfile};
 }
-module.exports={createAccounts,normalizeProfile};
+module.exports={createAccounts,normalizeProfile,profileFields,mergeLearnerProfile};

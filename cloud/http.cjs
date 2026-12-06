@@ -96,7 +96,7 @@ function createHttpHandler({origin,identity,family,progress,accounts,reminders,p
    if(path==='/api/child/progress'){
     const s=await family.session(child);
     if(!s||s.scope!=='child')return response(401,{error:'child sign-in required'});
-    if(method==='GET')return response(200,await progress.read(child,s.childId));
+    if(method==='GET')return response(200,{...await progress.read(child,s.childId),childId:s.childId});
     return response(200,await progress.save(child,s.childId,data(event)));
    }
    return response(404,{error:'not found'});
