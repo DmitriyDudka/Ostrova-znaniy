@@ -56,8 +56,12 @@ exports.handler=async event=>{
     const types={html:'text/html',css:'text/css',js:'text/javascript',txt:'text/plain'};
     const type=types[name.split('.').at(-1)];
     const asset=file(prefix.slice(1)+(prefix?'/':'')+'pet-room/'+name);
-    return prefix?previewBody(type,asset):body(200,asset,type);
+    const response=prefix?previewBody(type,asset):body(200,asset,type);
+    if(prefix&&name==='index.html')response.headers['Content-Security-Policy']=security['Content-Security-Policy']+"; connect-src 'self'";
+    return response;
    }
+   if(/^\/(?:preview|learning-v9)\/audio\/plusha-(?:bite|giggle)\.wav$/.test(route))return {statusCode:200,headers:{...security,'Content-Type':'audio/wav','Cache-Control':'public, max-age=86400'},isBase64Encoded:true,body:pic(route.slice(1)).toString('base64')};
+   if(/^\/(?:preview|learning-v9)\/audio\/CREDITS\.txt$/.test(route))return body(200,file(route.slice(1)),'text/plain');
    if(route==='/preview'||route==='/preview/')return previewBody('text/html',file('preview/index.html'));
    if(/^\/preview\/(?:app|learning|ui|extra-content|content|olympiads|appearance|sound)\.js$/.test(route))return previewBody('text/javascript',file(route.slice(1)));
    if(route==='/preview/style.css')return previewBody('text/css',file('preview/style.css'));

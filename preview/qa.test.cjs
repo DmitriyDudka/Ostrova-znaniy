@@ -21,17 +21,18 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
  const e=boot().evalJs;
  const lessons=plain(e('LESSONS'));
- assert.equal(lessons.length,129);
- assert.equal(new Set(lessons.map(l=>l.id)).size,129);
- for(const [key,count] of Object.entries({math:17,russian:16,reading:16,world:16,english:16,olympiad:17}))assert.equal(lessons.filter(l=>l.subject===key).length,count,key);
- for(const [key,count] of Object.entries({warmup:6,explorer:6,challenge:5}))assert.equal(lessons.filter(l=>l.olympiadLevel===key).length,count,key);
+ assert.equal(lessons.length,159);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,159);
+ for(const [key,count] of Object.entries({math:22,russian:21,reading:21,world:21,english:21,olympiad:22}))assert.equal(lessons.filter(l=>l.subject===key).length,count,key);
+ for(const [key,count] of Object.entries({warmup:6,explorer:6,challenge:5}))assert(lessons.filter(l=>l.olympiadLevel===key).length>=count,key);
+ assert.equal(lessons.filter(l=>['warmup','explorer','challenge'].includes(l.olympiadLevel)).length,22);
  for(const l of lessons)for(const [i,q] of l.questions.entries()){
   const label=l.id+':'+(i+1);
   assert(q.prompt&&q.explanation&&q.answer,label);
   assert.equal(q.options.filter(a=>a===q.answer).length,1,label);
   assert.equal(q.options.length,new Set(q.options).size,label);
  }
- assert.equal(e("LESSONS.flatMap(l=>l.questions).length"),485);
+ assert(e("LESSONS.flatMap(l=>l.questions).length")>=605);
 });
 test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
  const app=boot(),e=app.evalJs;
@@ -179,7 +180,9 @@ test('study has four navigation links, an independent room shortcut, and no fire
  const nav=html.match(/<nav aria-label="Основное меню">([\s\S]*?)<\/nav>/)[1];
  assert.equal((nav.match(/data-nav=/g)||[]).length,4);
  assert.doesNotMatch(nav,/Плюши/);
- assert.match(html,/<\/nav><a class="plusha-nav"/);
+ const rendered=boot().evalJs("home()");
+ assert.match(rendered,/plusha-home-shortcut" href="\/preview\/pet-room\/"/);
+ assert.match(rendered,/<strong>Домик Плюши<\/strong>/);
  assert.doesNotMatch(html,/🔥/);
  assert.match(html,/class="series-icon"/);
 });

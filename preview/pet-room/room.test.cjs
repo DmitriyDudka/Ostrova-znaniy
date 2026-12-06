@@ -4,13 +4,13 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const src=name=>fs.readFileSync(__dirname+'/'+name,'utf8');
 const KEY='islands-plusha-room-v1',OLD='islands-preview-study-v1';
 function boot(map=new Map(),sample=false){
- const sounds=[],listeners={},nodes=new Map();
+ const sounds=[],clips=[],listeners={},nodes=new Map();
  const node=k=>{if(!nodes.has(k))nodes.set(k,{innerHTML:'',textContent:'',dataset:{},setAttribute(){},focus(){}});return nodes.get(k);};
- const window={IslandsSound:{play:k=>sounds.push(k)}};const d={documentElement:node('document'),querySelector:k=>k==='#petCanvas'?null:node(k),addEventListener(k,fn){listeners[k]=fn;}};
+ const window={IslandsSound:{play:(k,style)=>{sounds.push(k);clips.push([k,style]);}}};const d={documentElement:node('document'),querySelector:k=>k==='#petCanvas'?null:node(k),addEventListener(k,fn){listeners[k]=fn;}};
  const c={window,document:d,location:{search:sample?'?wardrobe=1':''},URLSearchParams,localStorage:{getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)},setTimeout:fn=>fn()};
  vm.runInNewContext(src('missions.js'),c);vm.runInNewContext(src('room.js'),c);
  const hit=d=>listeners.click({target:{closest:()=>({dataset:d})}});
- return {window,map,sounds,hit,html:()=>node('#roomMain').innerHTML,stored:()=>JSON.parse(map.get(KEY)??'null')};
+ return {window,map,sounds,clips,hit,html:()=>node('#roomMain').innerHTML,stored:()=>JSON.parse(map.get(KEY)??'null')};
 }
 const record=n=>JSON.stringify({completed:Object.fromEntries(Array.from({length:n},(_,i)=>['math-'+(i+1),{best:1}]))});
 test('existing school work is required and never overwritten',()=>{
@@ -102,4 +102,55 @@ test('pet and room controls render before loading 3D; fallback still reacts if d
  assert.equal(scene.dataset.reaction,'play');
  assert.deepEqual(sounds,['play']);
  assert.equal(scripts.length,1);
+});
+
+test('five scarf variants show school or mission requirements, preview without unlocking and persist only on equip',()=>{
+ const map=new Map([[OLD,record(8)]]),a=boot(map);
+ a.hit({category:'scarf'});
+ assert.equal((a.html().match(/data-try="scarf(?:-\d)?"/g)||[]).length,5);
+ assert.match(a.html(),/Льдинки для мостика.*2 из 3/);
+ assert.match(a.html(),/16 разных школьных занятий · Ещё 8 занятий/);
+ assert.doesNotMatch(a.html(),/data-gear="scarf-5"/);
+ a.hit({try:'scarf-5'});assert.match(a.html(),/data-garment="scarf" fill="#466fb0"/);assert.equal(a.stored(),null);
+ a.hit({gear:'scarf-5'});assert.equal(a.stored(),null);
+ a.hit({action:'close-fit'});assert.doesNotMatch(a.html(),/data-garment="scarf"/);
+ a.hit({category:'scarf'});assert.match(a.html(),/data-gear="scarf-2"/);
+ a.hit({gear:'scarf-2'});assert.equal(a.stored().equipped.scarf,'scarf-2');
+ assert.match(boot(map).html(),/data-garment="scarf" fill="#45a99e"/);
+ a.hit({gear:'scarf-2'});assert.equal(a.stored().equipped.scarf,undefined);
+});
+test('independent furnishings combine, preview does not displace installed items, care has distinct cues',()=>{
+ const a=boot(new Map([[OLD,record(25)]]));
+ for(const [category,id] of [['rug','rug-5'],['plant','plant-2']]){
+  a.hit({category});assert.equal((a.html().match(/data-try=/g)||[]).length,5);
+  a.hit({gear:id});assert.equal(a.stored().equipped[category],id);
+ }
+ assert.match(a.html(),/room-has-rug room-has-plant/);
+ a.hit({category:'rug'});a.hit({try:'rug'});assert.equal(a.stored().equipped.rug,'rug-5');
+ for(const action of ['wave','tickle','nap','dance'])a.hit({action});
+ assert.deepEqual(a.sounds.slice(-4),['wave','tickle','nap','dance']);
+});
+
+test('curtains and 3D desk remain independently equipped; swapping furniture preserves other decorations',()=>{
+ const map=new Map([[OLD,record(30)]]),app=boot(map);
+ for(const [category,id] of [['curtain','curtain-4'],['desk','desk-2']]){
+  app.hit({category});assert.equal((app.html().match(/data-try=/g)||[]).length,5);
+  app.hit({try:id});assert.equal(app.stored()?.equipped[category],undefined);
+  app.hit({gear:id});assert.equal(app.stored().equipped[category],id);
+ }
+ assert.match(boot(map).html(),/room-with-laptop/);
+ app.hit({gear:'desk'});assert.equal(app.stored().equipped.desk,'desk');
+ assert.equal(app.stored().equipped.curtain,'curtain-4');
+ assert.doesNotMatch(app.html(),/room-with-laptop/);
+});
+test('all five foods are available; only feeding spends a treat and records the chosen food',()=>{
+ const map=new Map([[OLD,record(6)]]),app=boot(map);
+ assert.equal((app.html().match(/data-food=/g)||[]).length,5);
+ app.hit({food:'pear'});
+ assert.equal(app.stored(),null);
+ app.hit({action:'feed'});assert.equal(app.stored().fed,1);
+ assert.equal(app.stored().lastFood,'pear');assert.match(app.html(),/Плюша съела грушу/);
+ assert.deepEqual(app.clips.at(-1),['feed','pear']);
+ app.hit({food:'carrot'});app.hit({action:'feed'});
+ assert.equal(app.stored().fed,1);assert.equal(app.stored().lastFood,'pear');
 });

@@ -7,8 +7,11 @@ const {handler}=require(path.join(build,'index.js'));
 const fetchAsset=url=>handler({httpMethod:'GET',url});
 test('release serves and links the family room and isolates test room',async()=>{
  const study=await fetchAsset('/study');
- assert.equal(study.statusCode,200);assert.match(study.body,/href="\/pet-room\//);
- assert.match(study.body,/src="\/learning-v9\/sound\.js\?v=16"/);
+ assert.equal(study.statusCode,200);
+ const app=await fetchAsset("/learning-v9/app.js?v=22");
+ assert.match(app.body,/plusha-home-shortcut" href="\/pet-room\//);
+ assert.match(app.body,/<strong>Домик Плюши<\/strong>/);
+ assert.match(study.body,/src="\/learning-v9\/sound\.js\?v=22"/);
  for(const prefix of ['', '/preview']){
   const room=await fetchAsset(prefix+'/pet-room/');
   assert.equal(room.statusCode,200);
@@ -59,4 +62,20 @@ test('combined child-progress read obtains the identifier from the session, not 
  assert.equal(actual.statusCode,200);
  assert.equal(JSON.parse(actual.body).childId,expected);
  assert.deepEqual(calls,[[token,expected]]);
+});
+
+test('pet sound recordings are served as binary WAV on both deployable room paths',async()=>{
+ for(const prefix of ['/preview','/learning-v9'])for(const sound of ['bite','giggle']){
+  const r=await fetchAsset(prefix+'/audio/plusha-'+sound+'.wav');
+  assert.equal(r.statusCode,200);
+  assert.equal(r.headers['Content-Type'],'audio/wav');
+  assert.equal(r.isBase64Encoded,true);
+  const b=Buffer.from(r.body,'base64');
+  assert.equal(b.toString('ascii',0,4),'RIFF');
+  assert.equal(b.toString('ascii',8,12),'WAVE');
+  assert.equal(b.readUInt16LE(22),1);
+  assert.equal(b.readUInt32LE(24),24000);
+  assert(b.length<50000);
+ }
+ assert.match((await fetchAsset('/learning-v9/audio/CREDITS.txt')).body,/Creative Commons Zero/);
 });

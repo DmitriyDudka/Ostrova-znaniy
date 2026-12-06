@@ -57,3 +57,73 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;min-he
 /* Until the engine is ready, the character and controls use the vector scene. */
 .space:not(.rendered) #petCanvas{visibility:hidden;pointer-events:none}
 @media (pointer:coarse){.room-card .row button,.top>a{min-height:48px}.top>a{display:inline-flex;align-items:center}}
+
+/* A fuller room with vector perspective; WebGL characters stay above the scenery. */
+main{max-width:1310px}
+.room-layout{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}
+.room-card{position:sticky;top:10px}
+.space:not(.award-space){aspect-ratio:1.68;min-height:260px;max-height:460px}
+.space{background:radial-gradient(ellipse at 79% 28%,#fff8ef90,transparent 48%),linear-gradient(171deg,#e2d5f8 0%,#eee2fd 64%,#c59d94 64.4%,#f2d1ad 100%)}
+.room-trim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(98deg,#8463b51a 0 7.5%,transparent 8% 92%,#8362af1a 92.5%),repeating-linear-gradient(157deg,transparent 0 11%,#ad7b953d 11.2% 11.5%,transparent 11.8% 16%);mask-image:linear-gradient(transparent 63%,#000 67%)}
+.room-stool{position:absolute;width:11%;height:15%;bottom:18%;left:8%;background:linear-gradient(90deg,#926480,#b9819a 45%,#9f6a95);border-radius:22% 22% 12% 12%;box-shadow:4px 5px 7px #614a5b3b}
+.room-stool:before{content:'';position:absolute;inset:-12% -8% 54%;background:linear-gradient(#fad0dd,#dc9cb8);border-radius:50%}
+.window{box-shadow:inset 0 0 0 2px #fff5,0 6px 0 #9a7cb12e,0 12px 21px #54347322}
+.window:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#fff5 48% 52%,transparent 53%),linear-gradient(transparent 57%,#fff5 58% 62%,transparent 63%);border-radius:inherit}
+.room-has-rug .rug{background:radial-gradient(ellipse,#fff7d299 0 26%,transparent 27% 51%,#fffc 52% 53%,transparent 54%),var(--rug-color,#9ea3de);box-shadow:0 5px 9px #4d354550}
+.room-plant{display:none;position:absolute;bottom:14%;right:9%;width:11%;height:30%;filter:drop-shadow(3px 3px 3px #5e3e5b50)}
+.room-has-plant .room-plant{display:block}
+.room-plant i{position:absolute;width:52%;height:35%;bottom:34%;left:15%;border-radius:85% 12% 85% 12%;background:linear-gradient(145deg,#b2e5aa,var(--plant-color,#318769));transform:rotate(-52deg)}
+.room-plant i:nth-child(2){left:40%;bottom:47%;transform:rotate(5deg)}
+.room-plant i:nth-child(3){left:50%;bottom:31%;transform:rotate(25deg)}
+.room-plant b{position:absolute;bottom:0;left:15%;width:73%;height:40%;border-radius:12% 12% 35% 35%;background:linear-gradient(115deg,#f5bfaa,#b77181);box-shadow:inset 0 5px 4px #75485a40}
+.space.room-lantern .room-light{background:radial-gradient(ellipse,#fff0cd,var(--room-color,#f3ae63));box-shadow:0 0 23px var(--room-color,#ffc681)}
+.space.room-starroom .window{background:linear-gradient(153deg,#242631,var(--room-color,#6b62b5));}
+#petCanvas{inset:0;width:100%;height:100%;touch-action:none}
+.model-fallback{transform:scale(var(--pet-zoom,1));transform-origin:center 65%;inset:2% 20% 0}
+.scene-controls{align-items:center;margin:10px 0}
+#petZoom{font-variant-numeric:tabular-nums;min-width:3.25em;text-align:center}
+.care{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+.category{display:grid;gap:2px;justify-items:center;width:100%;padding:7px 3px;min-height:74px;background:var(--soft);font-size:.9rem}
+.category small{font-size:.72rem}.category span{font-size:1.34rem;color:var(--accent)}
+.category[aria-expanded=true]{border-color:var(--accent)}
+.decor-title{margin-top:16px}.wardrobe>p:last-of-type{margin-top:10px}.fitting{margin-top:12px;min-width:0;background:var(--paper);border:1px solid var(--line);padding:12px;border-radius:16px;box-shadow:var(--shadow)}
+.fitting header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.fitting h3{margin:0}.variants{display:grid;gap:8px;max-height:360px;overflow:auto;overscroll-behavior:contain}.variant{border:1px solid var(--line);background:var(--soft);padding:9px;border-radius:13px}.variant.is-trying{border-color:var(--accent)}.variant-title{display:flex;gap:9px;align-items:center}.variant-title small{display:block}.variant p{font-size:.83rem;margin:6px 0}.swatch{display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:var(--swatch);box-shadow:inset 0 2px 8px #fff7;flex:none}.variant :is(button,.btn){font-size:.85rem}
+.space:is([data-reaction=wave],[data-reaction=tickle],[data-reaction=dance]) .model-fallback{animation:pet-hop .8s ease-in-out}
+.space[data-reaction=nap] .model-fallback{animation:pet-lean 1.1s ease-in-out}
+@media(max-width:720px){
+ .room-layout{grid-template-columns:minmax(0,1fr)}.room-card{position:static}
+ .space:not(.award-space){min-height:235px;max-height:350px}
+ .fitting{position:fixed;z-index:5;bottom:0;left:0;right:0;max-width:470px;margin:auto;max-height:46vh;border-radius:20px 20px 0 0;padding-bottom:max(10px,env(safe-area-inset-bottom));box-shadow:0 -10px 34px #29134c3c;display:flex;flex-direction:column}.variants{min-height:0}
+}
+
+/* WebGL draws both the dollhouse and the pet; flat decorations are fallback only. */
+.space.rendered :is(.room-trim,.room-stool,.room-plant,.room-light,.window,.shelf,.rug,.room-drapes,.room-desk-silhouette){display:none}
+.space.rendered{background:radial-gradient(ellipse at 50% 75%,#f3cebd,#e6cfea 60%,#e5d9f2)}
+[data-theme=night] .space.rendered{background:radial-gradient(ellipse at 50% 75%,#574169,#30273e 66%,#291e35)}
+.space:not(.award-space){aspect-ratio:1.48;min-height:254px;max-height:520px}
+.scene-emote i{top:53%}
+.treat-picker{border:1px solid var(--line);border-radius:14px;margin:12px 0 8px;padding:8px;min-width:0}.treat-picker legend{font-weight:750;font-size:.9rem;padding:0 5px}.treat-choices{display:flex;gap:6px;flex-wrap:wrap}.treat-choices button{padding:5px 8px;font-size:.84rem}
+.room-drapes{position:absolute;top:7%;right:7%;width:32%;height:43%;display:flex;justify-content:space-between;z-index:1;border-top:3px solid #aa748f}.room-drapes i{width:24%;background:repeating-linear-gradient(88deg,#fff4 0 14%,transparent 19% 26%),var(--curtain-color,#ecc4b8);border-radius:0 0 32% 27%;box-shadow:2px 4px 4px #6c476245}.room-drapes i:nth-child(2){transform:scaleX(-1)}
+.room-desk-silhouette{position:absolute;right:14%;bottom:24%;width:20%;height:17%;border-bottom:3px solid #8e655f;transform:skewY(-6deg);background:var(--desk-color,#c1989a);box-shadow:2px 8px #62465a19;border-radius:4px 5px 9px 9px}.room-desk-silhouette i{position:absolute;left:-4%;right:-4%;height:15%;border-radius:3px;background:#e5bca2}.room-desk-silhouette b{display:none;position:absolute;bottom:100%;left:33%;width:34%;height:46%;background:#807594;border:2px solid #48394e;border-radius:3px}.room-with-laptop .room-desk-silhouette b{display:block}
+@media(max-width:720px){.space:not(.award-space){aspect-ratio:1.19;min-height:249px;max-height:440px}}
+.treat-footer{display:flex;align-items:center;gap:12px;margin-top:8px}.treat-footer .subtitle{margin:0}
+
+/* Give the diorama the space previously taken by the card gutters. */
+main{max-width:1496px}
+.room-layout{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.space:not(.award-space){aspect-ratio:1.24;min-height:285px;max-height:min(650px,72vh)}
+@media(max-width:900px){.room-layout{grid-template-columns:minmax(0,1fr)}.room-card{position:static}}
+@media(max-width:720px){
+ main{padding-inline:8px}
+ .room-card{padding:7px}
+ .room-card .space:not(.award-space){aspect-ratio:1.02;min-height:295px;max-height:min(470px,65vh)}
+}
+
+/* Edge-to-edge view: the canvas is a window into the room. */
+.room-card{padding-top:0}
+.room-card>.space:not(.award-space){margin-inline:calc(clamp(12px,3vw,22px)*-1);border-radius:22px 22px 0 0;aspect-ratio:1.24}
+.space.rendered{background:#e8b5c0}
+[data-theme=night] .space.rendered{background:#705771}
+@media(max-width:720px){
+ .room-card>.space:not(.award-space){margin-inline:-7px;aspect-ratio:.97}
+}

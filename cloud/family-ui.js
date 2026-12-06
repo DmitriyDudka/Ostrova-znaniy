@@ -221,7 +221,7 @@
   addEventListener('online',refresh);
   addEventListener('focus',refresh);
   addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=18':'/app.js?v=8';
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=24':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
    sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;

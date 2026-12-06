@@ -149,3 +149,16 @@ html[data-theme="night"] .preview-compass.panel { background: radial-gradient(el
 }
 .plusha-home-shortcut{display:none}
 @media(max-width:650px){.plusha-home-shortcut{display:flex}}
+
+/* One full-width entry rather than a fifth bottom tab. */
+.plusha-card,.plusha-home-shortcut{display:flex;max-width:none;min-height:98px;margin:12px 0 16px;padding:10px 16px;gap:14px;border-radius:23px;color:#392455;background:linear-gradient(112deg,#f2e7ff,#fcf4ff 70%,#fff2db);border-color:#dec9f7;box-shadow:0 5px 18px #57308e15}
+.sidebar>.plusha-nav{display:none}
+.plusha-portrait{width:clamp(62px,23vw,104px);height:auto;flex:none}
+.plusha-portrait-pet{transform-origin:50% 78%;animation:plusha-hello 3.6s ease-in-out 2}
+.plusha-card .plusha-nav-text strong{font-size:clamp(1.08rem,4vw,1.48rem);letter-spacing:-.018em}
+.plusha-card .plusha-nav-text small{font-size:.88rem}
+.plusha-enter{font-size:1.8rem;color:#7047a1}
+:root[data-theme=night] .plusha-card{background:linear-gradient(112deg,#38284f,#29213e);border-color:#604b80}
+:root[data-theme=night] .plusha-enter{color:#dfc5ff}
+@keyframes plusha-hello{0%,70%,100%{transform:none}79%{transform:translateY(-3px) rotate(-3deg)}90%{transform:translateY(-1px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.plusha-portrait-pet{animation:none}}
