@@ -173,7 +173,7 @@ function previewQaResetCompass(){
  const m=previewMeta();delete m.daily;previewCompassReveal=null;
  if(previewStore(m)){location.hash='#compass';render();}
 }
-function previewRouteFor(l){return l.subject==='quest'?'#daily-quest':l.subject==='expedition'?'#expedition':l.subject==='daily'?'#compass':'#subject/'+l.subject;}
+function previewRouteFor(l){return l.subject==='multiplication'?'#multiplication':l.subject==='quest'?'#daily-quest':l.subject==='expedition'?'#expedition':l.subject==='daily'?'#compass':'#subject/'+l.subject;}
 function previewLab(){
  return '<h1>Проверка занятий</h1><p class="subtitle">Можно открыть любой урок без ожидания или оплаты. Результаты не попадают в профиль Софии.</p>'+
  SUBJECTS.map(s=>'<details class="panel"><summary>'+esc(s.name)+' · 15 занятий</summary>'+LESSONS.filter(l=>l.subject===s.id).map(l=>'<div class="report-row"><b>'+esc(l.title)+'</b><button class="secondary" data-start="'+l.id+'">Открыть</button></div>').join('')+'</details>').join('')+

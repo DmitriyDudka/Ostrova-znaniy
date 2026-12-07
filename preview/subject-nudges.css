@@ -1,0 +1,48 @@
+.subject-nudges {
+  position: fixed;
+  z-index: 9;
+  right: 22px;
+  bottom: 16px;
+  box-sizing: border-box;
+  width: calc(100vw - 28px);
+  max-width: 355px;
+  max-height: 66vh;
+  overflow: auto;
+  padding: 15px;
+  border: 1px solid var(--control-line, #dfd4fa);
+  border-radius: 20px;
+  background: var(--control-surface, #fff);
+  color: var(--control-ink, #2d3148);
+  box-shadow: 0 9px 32px rgba(45, 30, 87, .22);
+  animation: subject-nudges-in .22s ease-out;
+}
+.subject-nudges-intro { display: flex; gap: 10px; align-items: center; }
+.subject-nudges-intro h2 { font-size: 17px; line-height: 1.24; letter-spacing: -.2px; }
+.subject-nudges-intro p { margin: 3px 0 0; color: var(--muted, #5f5770); font-size: 13px; line-height: 1.3; }
+.subject-nudges-mark {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 36px;
+  height: 36px; border-radius: 12px; background: var(--control-selected, #eee7ff); color: var(--control-accent, #563397);
+}
+.subject-nudges-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.subject-nudges-link {
+  display: flex; justify-content: center; align-items: center; gap: 5px; flex: 1 1 128px;
+  min-height: 44px; padding: 4px 7px; border: 1px solid var(--control-line, #e6daf8); border-radius: 12px;
+  background: var(--control-selected, #f5effd); color: var(--control-accent, #563397);
+  font-size: 13px; font-weight: 750; text-align: center;
+}
+.subject-nudges-defer {
+  display: block; min-height: 44px; margin: 0 0 -8px auto; padding: 4px 11px; border: 0;
+  border-radius: 8px; background: transparent; color: var(--muted, #5f5770); font-size: 13px; font-weight: 750;
+}
+.subject-nudges-defer:hover { text-decoration: underline; }
+@media (max-width: 650px) {
+  .subject-nudges { right: 10px; bottom: 82px; bottom: calc(82px + env(safe-area-inset-bottom)); width: calc(100vw - 20px); }
+}
+@media (max-height: 475px) and (orientation: landscape) {
+  .subject-nudges { bottom: 10px; right: 10px; max-height: 70vh; }
+}
+@media (prefers-reduced-motion: reduce) { .subject-nudges { animation: none; } }
+@keyframes subject-nudges-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

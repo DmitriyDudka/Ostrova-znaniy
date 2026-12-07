@@ -22,7 +22,7 @@ function fixture(old={}){
  return {e,local,click,type,node,window,pushes:()=>pushes};
 }
 test('all published lessons accept hits and misses through actual button and numeric-input handlers',()=>{
- const f=fixture(),rows=JSON.parse(JSON.stringify(f.e("LESSONS.filter(l=>!['daily','quest'].includes(l.subject))")));
+ const f=fixture(),rows=JSON.parse(JSON.stringify(f.e("LESSONS.filter(l=>!['daily','quest','multiplication'].includes(l.subject))")));
  assert.equal(rows.length,129);
  let count=0;
  for(const l of rows){
@@ -50,7 +50,7 @@ test('family launcher preserves account controls and only uses family assets',()
  const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
  assert.match(html,/<div id="family-account-slot" hidden>/);
  assert.match(html,/<form id="child-enroll"/);
- assert.match(html,/family-ui\.js\?v=26/);
+ assert.match(html,/family-ui\.js\?v=27/);
  assert.doesNotMatch(html,/Тестовая версия|\/preview\//);
  const f=fixture();assert.doesNotMatch(f.e('home()'),/Проверка занятий/);
 });

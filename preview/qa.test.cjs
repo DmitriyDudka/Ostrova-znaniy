@@ -21,8 +21,8 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored answer is reachable',()=>{
  const e=boot().evalJs;
  const lessons=plain(e('LESSONS'));
- assert.equal(lessons.length,173);
- assert.equal(new Set(lessons.map(l=>l.id)).size,173);
+ assert.equal(lessons.length,193);
+ assert.equal(new Set(lessons.map(l=>l.id)).size,193);
  for(const [key,count] of Object.entries({math:22,russian:21,reading:21,world:21,english:21,olympiad:22}))assert.equal(lessons.filter(l=>l.subject===key).length,count,key);
  for(const [key,count] of Object.entries({warmup:6,explorer:6,challenge:5}))assert(lessons.filter(l=>l.olympiadLevel===key).length>=count,key);
  assert.equal(lessons.filter(l=>['warmup','explorer','challenge'].includes(l.olympiadLevel)).length,22);
@@ -36,7 +36,7 @@ test('School and olympiad lessons, 1 expedition, 30 daily cards; every authored 
 });
 test('grade each lesson both ways through actual quiz state and preserve the best result',()=>{
  const app=boot(),e=app.evalJs;
- const lessons=plain(e("LESSONS.filter(l=>!['daily','quest'].includes(l.subject)).map(l=>[l.id,l.questions.length])"));
+ const lessons=plain(e("LESSONS.filter(l=>!['daily','quest','multiplication'].includes(l.subject)).map(l=>[l.id,l.questions.length])"));
  for(const [id,n] of lessons){
   const key=JSON.stringify(id);e('start('+key+')');
   for(let i=0;i<n;i++){
@@ -167,7 +167,7 @@ test('series uses readable Russian labels and the room counts only regular lesso
  assert.equal(e('seriesText()'),'0 дней');
  e("state.days={[today()]:['math-1']};");
  assert.equal(e('seriesText()'),'1 день');
- for(let i=1;i<3;i++)e("(()=>{const d=new Date();d.setDate(d.getDate()-"+i+");state.days[[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')]=['math-1'];})()");
+ for(let i=1;i<3;i++)e("(()=>{const d=new Date();d.setUTCDate(d.getUTCDate()-"+i+");state.days[window.IslandsDailyQuest.day(d)]=['math-1'];})()");
  assert.equal(e('seriesText()'),'3 дня');
  assert.match(e('awards()'),/3 дня подряд/);
  assert.equal(e("state.completed={'daily-radio':{},'olympiad-mock':{},...Object.fromEntries(Array.from({length:5},(_,i)=>['math-'+(i+1),{}]))}; plushaHint()"),'Для открытия: 5 из 6 занятий');

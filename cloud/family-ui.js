@@ -237,7 +237,7 @@
     const first=!window.islandsLearningReady;
     window.islandsApplyCloudProgress(result.progress);window.islandsQuestState?.(result.questEnvelope??null);
     window.islandsLearningReady=true;window.islandsLearningOffline=false;
-    if(first&&(location.hash==='#compass'||location.hash==='#expedition'))window.islandsRefreshLearning?.();
+    if(first)window.islandsRefreshLearning?.();
     let conflict=false;
     if(checkProfile||!profileReady||Object.keys(pending).length){
      try{
@@ -260,10 +260,10 @@
   addEventListener('online',refresh);
   addEventListener('focus',refresh);
   addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=26':'/app.js?v=8';
+  const script=document.createElement('script');script.src=typeof ISLANDS_FAMILY_RELEASE==='boolean'?'/learning-v9/app.js?v=27':'/app.js?v=8';
   script.onload=async()=>{
    if(typeof window.islandsReadProgress!=='function'){loadingError();return;}
-   sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;
+   sync();await showForMinimum();if(launch)launch.hidden=true;if(shell)shell.inert=false;window.islandsRefreshLearning?.();
   };
   script.onerror=loadingError;document.head.append(script);
   }

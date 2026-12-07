@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '')+'"></script>' for x in ('learning-state','daily-quest','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=26"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '?v=27' if x=='ui' else '')+'"></script>' for x in ('learning-state','daily-quest','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=27"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -41,18 +41,19 @@ base=base.replace('<div class="header-stats">','<div class="header-stats"><butto
 launch='<script src="/reminders-ui.js?v=15"></script>' if family else '<script src="/preview/app.js"></script>'
 if not family: base=base.replace('/preview/extra-content.js','/preview/extra-content.js?v=24')
 base=base.replace(launch,'<script src="'+prefix+'sound.js?v=22"></script>'+launch,1)
-if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=26').replace('/appearance.js?v=8','/appearance.js?v=22')
+if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=27').replace('/appearance.js?v=8','/appearance.js?v=22')
 put('index.html',base)
 put('sound.js',load('preview/sound.js'))
 from shutil import copyfile
 (out/'audio').mkdir(exist_ok=True)
 for f in ('plusha-bite.wav','plusha-giggle.wav','CREDITS.txt'): copyfile(root/'preview/audio'/f,out/'audio'/f)
-put('style.css',load('style.css')+'\n'+load('preview/preview.css'))
+put('style.css',load('style.css')+'\n'+load('preview/preview.css')+'\n'+load('preview/multiplication.css')+'\n'+load('preview/subject-nudges.css'))
 put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
 for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
 put('learning-state.js',load('cloud/learning-state.js'))
 put('daily-quest.js',load('cloud/daily-quest.js'))
 for a in ('learning.js','ui.js'): put(a,load('preview/'+a))
+
 data=[]
 for a in sorted((root/'preview/content').glob('*.json'),key=lambda p:(p.name.startswith('2026-12-'),p.name)):
  for l in json.loads(a.read_text()):
@@ -170,4 +171,21 @@ s=change(s,"Новый день — маленькое открытие. Куд�
 s=change(s,"page==='compass'?previewDailyPage():page==='profile'", "page==='compass'?previewDailyPage():page==='daily-quest'?dailyQuestPage():page==='profile'")
 s=change(s,"case 'preview-spin':previewSpin();break;", "case 'quest-envelope':dailyQuestOpen();break;case 'preview-spin':previewSpin();break;")
 s=change(s,"render();if(!storageOK)","\n"+load('preview/daily-quest-ui.js')+"\nrender();if(!storageOK)")
+# The optional study route uses the existing persisted lesson records and quiz runner.
+s=s.replace("!id.startsWith('expedition-')", "!id.startsWith('expedition-')&&!id.startsWith('multiply-')")
+s=s.replace("!['daily','expedition','quest'].includes(l.subject)", "!['daily','expedition','quest','multiplication'].includes(l.subject)")
+s=s.replace("done()} / ${LESSONS.length}", "done()} / ${coreLessons().length}")
+s=s.replace("page==='daily-quest'?dailyQuestPage():", "page==='daily-quest'?dailyQuestPage():page==='multiplication'?window.IslandsMultiplication.page(state):")
+s=s.replace("['subject','lesson','result'].includes(page)", "['subject','lesson','result','multiplication'].includes(page)")
+s=s.replace("${dailyQuestPanel()}<section", "${dailyQuestPanel()}${window.IslandsMultiplication.card(state)}<section")
+s=s.replace("${previewFamilyPanel()}", "${window.IslandsMultiplication.card(state)}${previewFamilyPanel()}")
+s=s.replace("label=previewResult(r.score,r.total)", "label=l.subject==='multiplication'?window.IslandsMultiplication.result(r.score,r.total,state):previewResult(r.score,r.total)")
+s=s.replace("const isExp=l.subject==='expedition',isDaily", "const isMultiply=l.subject==='multiplication',isExp=l.subject==='expedition',isDaily")
+s=s.replace("<p>${label.min?", "<p>${isMultiply?esc(label.message):label.min?")
+s=s.replace("${isQuest?'#daily-quest':", "${isMultiply?'#multiplication':isQuest?'#daily-quest':")
+s=s.replace("${isQuest?'К квесту':", "${isMultiply?'К таблице умножения':isQuest?'К квесту':")
+s=s.replace("play(previewResult(a.score,l.questions.length).min?", "play((l.subject==='multiplication'?a.score===l.questions.length:previewResult(a.score,l.questions.length).min)?")
+s=s.replace("if(page==='parent')offlineStatus()}", "if(page==='parent')offlineStatus();window.IslandsSubjectNudges.refresh({state,lessons:LESSONS,subjects:SUBJECTS,key:KEY});}")
+s=s.replace("if(location.hash==='#compass'||location.hash==='#expedition')render(false); };", "if(location.hash==='#compass'||location.hash==='#expedition'||location.hash==='#multiplication'||(!location.hash||location.hash==='#home')&&!state.active&&!document.getElementById('game-shell')?.inert)render(false); };")
+s=load('preview/multiplication.js')+"\n"+load('preview/subject-nudges.js')+"\nLESSONS.push(...window.IslandsMultiplication.lessons);\n"+s
 put('app.js',s)
