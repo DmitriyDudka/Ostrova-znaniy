@@ -16,7 +16,7 @@ if family:
  base=base.replace('<details class="panel credentials-card">','<div id="family-account-slot" hidden><details class="panel credentials-card">',1).replace('</details><footer>','</details></div><footer>',1)
  launch='<script src="/family-ui.js?v=8"></script>'
  if launch not in base: raise ValueError('family loading script missing')
- base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '?v=27' if x=='ui' else '')+'"></script>' for x in ('learning-state','daily-quest','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=27"></script>')
+ base=base.replace(launch,''.join(f'<script src="/learning-v9/{x}.js'+('?v=11' if x=='learning' else '?v=24' if x=='extra-content' else '?v=28' if x=='ui' else '')+'"></script>' for x in ('learning-state','daily-quest','extra-content','learning','ui'))+'<script src="/reminders-ui.js?v=15"></script><script src="/family-ui.js?v=28"></script>')
 else:
  base=load('cloud/study.html')
  start=base.index('<div id="study-launch"')
@@ -41,13 +41,13 @@ base=base.replace('<div class="header-stats">','<div class="header-stats"><butto
 launch='<script src="/reminders-ui.js?v=15"></script>' if family else '<script src="/preview/app.js"></script>'
 if not family: base=base.replace('/preview/extra-content.js','/preview/extra-content.js?v=24')
 base=base.replace(launch,'<script src="'+prefix+'sound.js?v=22"></script>'+launch,1)
-if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=27').replace('/appearance.js?v=8','/appearance.js?v=22')
+if family: base=base.replace('/learning-v9/style.css?v=12','/learning-v9/style.css?v=28').replace('/appearance.js?v=8','/appearance.js?v=22')
 put('index.html',base)
 put('sound.js',load('preview/sound.js'))
 from shutil import copyfile
 (out/'audio').mkdir(exist_ok=True)
 for f in ('plusha-bite.wav','plusha-giggle.wav','CREDITS.txt'): copyfile(root/'preview/audio'/f,out/'audio'/f)
-put('style.css',load('style.css')+'\n'+load('preview/preview.css')+'\n'+load('preview/multiplication.css')+'\n'+load('preview/subject-nudges.css'))
+put('style.css',load('style.css')+'\n'+load('preview/preview.css')+'\n'+load('preview/multiplication.css')+'\n'+load('preview/subject-nudges.css')+'\n'+load('preview/interface-polish.css'))
 put('appearance.js',load('cloud/appearance.js').replace('islands-theme-v1','islands-preview-theme-v1').replace("const scoped=()=>window.islandsPilotChildId?'islands-private-profile-'+window.islandsPilotChildId:null;","const scoped=()=>'islands-preview-local-profile-v1';"))
 for a in ('content.js','olympiads.js','icon.svg'): put(a,load(a))
 put('learning-state.js',load('cloud/learning-state.js'))

@@ -23,9 +23,6 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;min-he
 #petCanvas:focus-visible{outline:3px solid #eca33e;outline-offset:-5px;border-radius:17px}
 
 /* Warm moonlight, independent room decorations, and a compact theme picker. */
-.theme-control{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.92rem}
-.theme-control select{font:inherit;font-weight:650;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:8px 8px;min-height:44px;max-width:100%}
-.theme-control select:focus-visible{outline:3px solid #eca33e;outline-offset:3px}
 [data-theme=night] .space{background:radial-gradient(ellipse at 79% 26%,#8679d044,transparent 58%),linear-gradient(172deg,#282341 0%,#3f345a 63%,#4a3651 63.5%,#66506e 100%)}
 [data-theme=night] .space.room-lantern{background:radial-gradient(ellipse at 19% 46%,#ffbe5a56,transparent 58%),linear-gradient(172deg,#2c2549 0%,#48395e 63%,#583c52 63.5%,#78515c 100%)}
 [data-theme=night] .space.room-starroom{background:radial-gradient(ellipse at 80% 25%,#7775eb71,transparent 64%),linear-gradient(172deg,#1d2347 0%,#3b3d68 63%,#3c3250 63.5%,#634c72 100%)}
@@ -52,7 +49,6 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;min-he
 @keyframes pet-chew{0%,100%{transform:none}20%,55%{transform:translateY(3%) scale(1.03,.96)}39%,74%{transform:translateY(-2%) scale(.99,1.02)}}
 @keyframes pet-lean{0%,100%{transform:none}45%,70%{transform:rotate(7deg) translateX(4%)}}
 @keyframes pet-hop{0%,100%{transform:none}25%{transform:translateY(-10%) rotate(-7deg)}60%{transform:translateY(-5%) rotate(5deg)}}
-@media(max-width:385px){.top .controls{width:100%;justify-content:space-between}.theme-control{gap:4px}.theme-control select{max-width:180px}}
 
 /* Until the engine is ready, the character and controls use the vector scene. */
 .space:not(.rendered) #petCanvas{visibility:hidden;pointer-events:none}
@@ -129,3 +125,149 @@ main{max-width:1496px}
 }
 /* Explicit sides for older Android browsers which ignore the inset shorthand. */
 #petCanvas{top:0;right:0;bottom:0;left:0}
+
+/* The room frame is quiet: strong titles, softer metadata, and generous touch targets. */
+:root{
+ --glass-fill:#fff;--glass-tint:#ffffffc9;--glass-edge:#fff9;--control:#faf7ff;
+ --room-halo:#e7dafa;--room-muted:#6b5b81;
+ font-family:ui-rounded,"SF Pro Rounded","Nunito",Roboto,system-ui,sans-serif;
+}
+:root[data-theme=night]{
+ --glass-fill:#241d36;--glass-tint:#241d36e0;--glass-edge:#d1b7fd21;--control:#2c2342;
+ --room-halo:#2b2043;--room-muted:#c9b8db;
+}
+body{background:radial-gradient(ellipse at 12% 0,var(--room-halo),transparent 46rem),var(--page)}
+.top{position:relative;padding-block:5px;gap:4px 12px;background:var(--glass-fill)}
+.top>a{font-size:.97rem;font-weight:760;line-height:1.2}
+.top .test{font-size:.74rem;font-weight:550;line-height:1.25}
+.top .controls{gap:6px;justify-content:flex-start;align-items:center;width:auto}
+.top .controls>[data-island-sound]{font-size:.78rem;font-weight:640;padding-inline:9px;min-height:44px}
+.theme-control{margin:0;padding:0;border:0;min-width:0;min-inline-size:0;max-width:100%;display:inline-block}
+.theme-options{
+ display:inline-flex;align-items:center;gap:2px;padding:0 3px;
+ border:1px solid var(--line);border-radius:999px;background:var(--control);
+ box-shadow:inset 0 1px 0 var(--glass-edge);
+}
+.theme-options label{position:relative;display:grid;place-items:center;min-height:44px;cursor:pointer}
+.theme-options label span{
+ display:grid;min-width:44px;min-height:31px;place-items:center;padding:3px 6px;
+ border-radius:999px;font-size:.77rem;line-height:1;font-weight:620;color:var(--room-muted);
+}
+.theme-options input:checked+span{
+ background:var(--glass-fill);color:var(--accent);font-weight:760;
+ box-shadow:inset 0 0 0 1px var(--line),0 1px 5px #16072914;
+}
+.theme-options input:focus+span{outline:2px solid var(--accent);outline-offset:1px}
+.theme-options input:focus:not(:focus-visible)+span{outline:none}
+.panel{box-shadow:0 6px 20px #3318520d}
+h1{font-size:clamp(1.45rem,4.7vw,2.2rem);font-weight:780}
+h2{font-size:clamp(1.05rem,3.25vw,1.28rem);font-weight:760;letter-spacing:-.015em;line-height:1.24}
+h3{font-size:1rem;font-weight:740;line-height:1.24}
+.subtitle,footer{font-weight:450;font-size:.85rem}
+.room-card .subtitle{margin-block:6px}
+.room-card .friendship{font-size:.84rem;line-height:1.35;color:var(--room-muted);margin:8px 0 2px}
+.room-card .friendship b{color:var(--ink);font-weight:680}
+.room-card .mood{
+ font-size:.82rem;line-height:1.4;font-weight:520;color:var(--room-muted);
+ margin:5px 0 10px;min-height:1.4em;padding-inline-start:1px;
+}
+#petZoom{font-size:.8rem;color:var(--room-muted)}
+.room-card .row button,.fitting :is(button,.btn){
+ min-height:44px;font-size:.82rem;padding:6px 10px;border-radius:11px;font-weight:650;
+}
+.scene-controls{margin:7px 0;gap:5px}
+.scene-controls button[data-action^="zoom"]{min-width:44px;font-size:1rem}
+.care{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-columns:repeat(auto-fit,minmax(min(107px,100%),1fr));gap:6px}
+.care button{background:var(--control);font-weight:610}
+.wardrobe .subtitle{font-size:.85rem;margin:0 0 9px}
+.wardrobe .gear-grid{gap:6px}
+.wardrobe .category{
+ gap:1px;grid-template-columns:1fr;min-height:66px;padding:6px 4px;line-height:1.15;
+ border-radius:13px;background:var(--control);border-color:var(--line);color:var(--ink);
+}
+.wardrobe .category b{font-size:.85rem;font-weight:710}
+.wardrobe .category small,.fitting-count,.fitting header small{font-size:.72rem;font-weight:500;line-height:1.3;color:var(--room-muted)}
+.wardrobe .category>span{font-size:1.1rem}
+.wardrobe .category[aria-expanded=true]{background:var(--soft);border-color:var(--accent)}
+.decor-title{margin-top:13px}
+.fitting{background:var(--glass-fill);box-shadow:0 8px 20px #29134c19}
+.fitting header h3{font-size:1.11rem;font-weight:760}
+.fitting header small{display:block;margin-top:3px}
+.variant{background:var(--control);padding:8px}
+.variant-title b{font-size:.94rem;font-weight:710}
+.variant-title small,.variant p.subtitle{font-size:.76rem;color:var(--room-muted)}
+.variant p.subtitle{margin:4px 0}
+.variant .row{gap:6px}
+
+.room-food{
+ border:1px solid var(--line);border-radius:16px;background:var(--glass-fill);
+ padding:10px;margin:10px 0 0;min-width:0;
+}
+.room-food-head{display:flex;gap:4px 8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:7px}
+.room-food-head h2,.room-food-head h3{margin:0}
+.room-food-head p{flex-basis:100%;margin:0;color:var(--room-muted);font-size:.82rem}
+.room-food-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.room-food-card{
+ min-width:0;padding:5px;border:1px solid var(--line);border-radius:12px;
+ background:var(--control);display:flex;flex-direction:column;align-items:stretch;gap:3px;
+}
+.room-food-open{
+ text-align:left;min-width:0;min-height:48px;width:100%;display:grid;
+ grid-template-columns:auto minmax(0,1fr);align-content:center;justify-items:start;gap:1px 5px;
+ padding:3px 4px;border-color:transparent;background:transparent;border-radius:9px;font-size:.86rem;line-height:1.25;
+}
+.room-food-open strong,.room-food-open b{font-weight:710}
+.room-food-open small,.room-food-count,.room-food-caption{font-size:.75rem;line-height:1.25;font-weight:520;color:var(--room-muted)}
+.room-food-icon{grid-row:span 2;font-size:1.3rem;line-height:1.15}
+.room-food-feed{width:100%;min-height:44px;border-radius:9px;padding:5px;font-size:.79rem;font-weight:670}
+.room-food-caption{margin:7px 0 0!important}
+.quiz h2{font-size:clamp(1.04rem,3.6vw,1.27rem)}
+.quiz .answers button{font-size:.94rem;line-height:1.3}
+@supports ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){
+ .top,.fitting{background:var(--glass-tint);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+}
+@media(max-width:720px){
+ .fitting{box-shadow:0 -10px 30px #29134c38;max-height:60vh}
+ .room-card{padding-bottom:9px}
+ .room-card .room-food{margin-inline:3px}
+}
+@media(max-width:385px){
+ .top{padding-inline:9px}
+ .top .test{order:3;width:100%}
+ .top .controls{margin-left:0}
+}
+@media(min-width:520px) and (max-width:900px){.room-food-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.room-food-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.theme-options .sr-only{clip:rect(0,0,0,0);padding:0;margin:-1px;border:0;white-space:nowrap}
+@media(max-width:520px){
+ .top{display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px}
+ .top>a{justify-self:start;min-height:44px;display:inline-flex;align-items:center}
+ .top .test{order:3}
+ .top .controls{margin-inline-start:0}
+}
+.room-food-kicker{
+ display:block;margin-bottom:2px;color:var(--accent);font-size:.72rem;font-weight:670;line-height:1.25;
+}
+.room-food-head+.room-food-caption{margin:0 0 8px!important;max-width:52ch}
+.room-food-open{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.room-food-icon{grid-row:auto}
+.room-food-title{display:grid;gap:2px;min-width:0}
+.room-food-open small{font-size:.69rem}
+.room-food-count{
+ display:grid;place-items:center;min-width:1.18rem;min-height:1.18rem;
+ padding:0 2px;border-radius:50%;background:var(--soft);color:var(--accent);
+ font-size:.71rem;font-weight:710;font-variant-numeric:tabular-nums;
+}
+.room-food-claimed{padding:2px 4px;font-size:.72rem;line-height:1.3;color:var(--room-muted)}
+@media(max-width:720px){.fitting{max-height:60dvh}}
+
+/* Give the subject its own full line even on a narrow Android display. */
+.room-food-open { column-gap: 4px; row-gap: 3px; }
+.room-food-title { display:block; overflow-wrap:normal; word-break:normal; }
+.room-food-subject { grid-column: 1 / -1; overflow-wrap:normal; word-break:normal; }
+@media (max-width: 380px) {
+ .room-food-open { padding-inline: 5px; }
+ .room-food-icon { font-size: 1.05rem; }
+ .room-food-title { font-size: .78rem; }
+ .room-food-count { min-width: 16px; padding-inline: 2px; }
+}

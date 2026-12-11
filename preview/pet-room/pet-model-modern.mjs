@@ -108,7 +108,7 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
  const talking=group(head,0,-.182,.681);
  ell(talking,nose,0,0,0,.119,.053,.024);
  ell(talking,mouthPink,0,-.020,.019,.067,.024,.013);
- const treat=group(core,.58,1.105,.52),foodMesh=Object.fromEntries(['apple','berry','carrot','pear','biscuit'].map(food=>[food,group(treat)]));
+ const treat=group(core,.58,1.105,.52),foodMesh=Object.fromEntries(['apple','berry','carrot','pear','biscuit','cheese','meat','cake'].map(food=>[food,group(treat)]));
  const apple=foodMesh.apple;
  ell(apple,appleRed,-.05,0,0,.13,.133,.115);ell(apple,appleRed,.048,0,0,.13,.136,.115);
  ell(apple,nose,.007,.130,0,.016,.046,.017,0,0,-.27);
@@ -129,6 +129,23 @@ function mount(canvas,{reducedMotion=false,initialYaw=-.24,initialZoom=1,onZoom}
  const biscuit=foodMesh.biscuit;
  ell(biscuit,biscuitDough,0,0,0,.139,.132,.048);
  for(const [x,y] of [[-.065,.047],[.037,.072],[.017,-.018],[-.061,-.056],[.079,-.048]])ell(biscuit,darkChip,x,y,.047,.020,.018,.013);
+ // Food in the play room is pretend; each snack has a distinct tabletop silhouette.
+ const cheese=foodMesh.cheese, cheeseGold=mat(0xffc255,.62), cheeseHole=mat(0xbd7825,.77);
+ const wedge=new T.Shape();wedge.moveTo(-.148,-.085);wedge.lineTo(.145,-.085);wedge.lineTo(.127,.099);wedge.closePath();
+ const wedgeGeo=new T.ExtrudeGeometry(wedge,{depth:.105,bevelEnabled:true,bevelSize:.017,bevelThickness:.015,bevelSegments:2,steps:1});
+ curveGeos.push(wedgeGeo);
+ const wedgeMesh=new T.Mesh(wedgeGeo,cheeseGold);wedgeMesh.position.z=-.055;cheese.add(wedgeMesh);cheese.rotation.y=.20;
+ for(const [x,y,r] of [[.081,.019,.023],[-.063,-.053,.022],[.067,-.050,.015]])ell(cheese,cheeseHole,x,y,.054,r,r*.86,.003);
+ const meat=foodMesh.meat, roasted=mat(0xab5b4a,.66), grilled=mat(0x784637), bone=mat(0xffe6c0);
+ meat.rotation.z=-.31;
+ ell(meat,roasted,-.025,.018,0,.151,.100,.073);ell(meat,bone,.102,-.007,0,.088,.034,.034);
+ ell(meat,bone,.169,.015,0,.036,.033,.033);ell(meat,bone,.174,-.028,0,.037,.033,.033);
+ for(const x of [-.083,-.033,.017])ell(meat,grilled,x,.03,.068,.011,.052,.008,0,0,-.30);
+ const cake=foodMesh.cake, sponge=mat(0xe6a17a), icing=mat(0xffdbe7,.61), jam=mat(0xbb5274);
+ const cakeBase=new T.CylinderGeometry(.135,.148,.055,20);curveGeos.push(cakeBase);
+ for(const [y,m] of [[-.048,sponge],[.005,jam],[.055,sponge],[.096,icing]]){const layer=new T.Mesh(cakeBase,m);layer.position.y=y;if(m===jam)layer.scale.y=.27;if(m===icing)layer.scale.y=.7;cake.add(layer);}
+ ell(cake,berryPink,.018,.135,.009,.036,.041,.033);
+ ell(cake,leafGreen,.041,.17,.002,.030,.009,.020,0,0,.25);
  const delight=group(core);
  const gem=new T.OctahedronGeometry(.07);curveGeos.push(gem);
  for(const [x,y,z] of [[-.83,2.52,.39],[.84,2.41,.4],[-.71,2.9,.05],[.70,2.83,.07]]){

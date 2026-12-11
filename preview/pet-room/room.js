@@ -53,12 +53,13 @@ const itemById=id=>gear.find(g=>g[0]===id);
 const lessonWord=n=>n%100>=11&&n%100<=14?'занятий':n%10===1?'занятие':n%10>=2&&n%10<=4?'занятия':'занятий';
 const moods={calm:'Плюша рада тебя видеть!',fed:'Хрум! Плюше понравилось угощение.',play:'Плюша весело кружится!',pat:'Плюша довольно щурится.',wave:'Плюша машет тебе лапкой!',tickle:'Хи-хи! Плюше щекотно.',nap:'Тише… Плюша сладко зевает.',dance:'Плюша танцует!'};
 const actions={feed:['🍎','Покормить','fed'],play:['✦','Поиграть','play'],pat:['♡','Погладить','pat'],wave:['✋','Помахать','wave'],tickle:['❋','Пощекотать','tickle'],nap:['☾','Вздремнуть','nap'],dance:['♫','Потанцевать','dance']};
-const foods={
- apple:{emoji:'🍎',label:'Яблоко',bite:'яблоко'},
- berry:{emoji:'🫐',label:'Ягоды',bite:'ягоды'},
- carrot:{emoji:'🥕',label:'Морковка',bite:'морковку'},
- pear:{emoji:'🍐',label:'Груша',bite:'грушу'},
- biscuit:{emoji:'🍪',label:'Печенье',bite:'печенье'}
+const foodRules=window.IslandsFoodMissions;
+const foods=foodRules?.foods??{
+ apple:{emoji:'🍎',label:'Яблоко',bite:'яблоко',legacy:true},
+ berry:{emoji:'🫐',label:'Ягоды',bite:'ягоды',legacy:true},
+ carrot:{emoji:'🥕',label:'Морковка',bite:'морковку',legacy:true},
+ pear:{emoji:'🍐',label:'Груша',bite:'грушу',legacy:true},
+ biscuit:{emoji:'🍪',label:'Печенье',bite:'печенье',legacy:true}
 };
 const list=window.ISLANDS_ROOM_MISSIONS??[];
 const qs=s=>document.querySelector(s);
@@ -68,13 +69,14 @@ const main=qs('#roomMain');
 const theme=window.IslandsRoomTheme?.create({preview:!familyMode,onChange:applyTheme});
 const wardrobeSample=!familyMode&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('wardrobe')==='1';
 const text=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
-const fresh=()=>({best:{},equipped:{},fed:0,mood:'calm'});
+const fresh=()=>({best:{},equipped:{},fed:0,mood:'calm',pantry:foodRules?.clean()});
 function safeRead(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}}
 function keep(raw){
  const n=fresh();if(!raw||typeof raw!=='object')return n;
  for(const m of list){const v=raw.best?.[m.id];if(Number.isInteger(v)&&v>=0&&v<=m.questions.length)n.best[m.id]=v;}
  for(const g of gear){if(raw.equipped?.[g[3]]===g[0]&&gearOpen(g,n))n.equipped[g[3]]=g[0];}
  n.fed=Number.isSafeInteger(raw.fed)&&raw.fed>=0?Math.min(raw.fed,1+Object.keys(n.best).filter(id=>passed(n,id)).length):0;
+ n.pantry=foodRules?foodRules.clean(raw.pantry):raw.pantry;
  n.mood=has(moods,raw.mood)?raw.mood:'calm';if(has(foods,raw.lastFood))n.lastFood=raw.lastFood;return n;
 }
 function threshold(m){return Math.ceil(m.questions.length*.6);}
@@ -89,7 +91,23 @@ function regular(){
 }
 const eligible=()=>regular()>=6||questUnlocked();
 const missionsWon=()=>list.filter(m=>passed(state,m.id)).length;
-const treats=()=>Math.max(0,1+missionsWon()-state.fed);
+const legacyTreats=()=>Math.max(0,1+missionsWon()-state.fed);
+const countFood=id=>state.pantry?.stock?.[id]??0;
+const canFeed=id=>has(foods,id)&&(countFood(id)>0||(foods[id].legacy&&legacyTreats()>0));
+function refreshState(){const saved=safeRead(db);if(saved&&typeof saved==='object')state=keep(saved);}
+function foodBoard(){
+ const date=foodRules?.today(),legacy=legacyTreats();
+ return `<section class="room-food" aria-labelledby="roomFoodTitle"><div class="room-food-head">
+  <div><span class="room-food-kicker">Задания дня</span><h2 id="roomFoodTitle">Добыть еду</h2></div><p>Выбери угощение и реши три коротких задания. Заработанное можно оставить на потом.</p></div>
+  ${foodRules?'':'<p class="room-food-caption" role="status">Задания пока не загрузились. Попробуй обновить страницу; запас угощений доступен.</p>'}
+  <div class="room-food-grid">${Object.entries(foods).map(([id,x])=>{
+   const ready=countFood(id),claimed=!!date&&!foodRules.canEarn(state.pantry,id,date),legacyOnly=!ready&&x.legacy&&legacy>0;
+   return `<article class="room-food-card"><button type="button" class="room-food-open" data-food="${id}" aria-label="${x.label}: ${x.subject??'задания'}. В запасе: ${ready}" ${!foodRules?'disabled':''}><span class="room-food-icon" aria-hidden="true">${x.emoji}</span><b class="room-food-title">${x.label}</b><span class="room-food-count" aria-label="В запасе: ${ready}">${ready}</span><small class="room-food-subject">${x.subject??'Угощение'}</small></button>
+    ${canFeed(id)?`<button type="button" class="room-food-feed" data-feed-food="${id}" aria-label="Покормить: ${x.label}">${legacyOnly?'Из запаса':'Покормить'}</button>`:''}
+    ${claimed?`<small class="room-food-claimed">Сегодня уже добыто</small>`:''}</article>`;
+  }).join('')}</div><p class="room-food-caption">Общий запас: <b>${legacy}</b>. Он сохраняется и пополняется за первые победы в порталах.</p>
+  <p class="room-food-caption">Сыр, мясо и торт здесь только для игры, не для настоящей капибары.</p></section>`;
+}
 function snd(kind,style){if(kind)window.IslandsSound?.play(kind,style);}
 function displayedGear(){const g=itemById(trying);return g?{...state.equipped,[g[3]]:g[0]}:state.equipped;}
 function modelState(){return {...displayedGear(),mood:state.mood,theme:theme?.resolved()??'day'};}
@@ -104,9 +122,9 @@ function zoomTo(value){zoom=Math.min(1.65,Math.max(.9,value));model?.setZoom?.(z
 function updateZoom(value){zoom=value;const out=qs('#petZoom'),fallback=qs('.model-fallback');if(out)out.textContent=Math.round(value*100)+'%';fallback?.style?.setProperty('--pet-zoom',value);}
 
 function applyTheme(){
- const resolved=theme?.resolved()??'day',mode=theme?.mode()??'system';
+ const resolved=theme?.resolved()??'day',appearance=theme?.mode()??'system';
  document.documentElement.dataset.theme=resolved;
- const selector=qs('#roomTheme');if(selector)selector.value=mode;
+ document.querySelectorAll?.('[name="room-theme"]').forEach(input=>{input.checked=input.value===appearance;});
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',resolved==='night'?'#191429':'#f6f2ff');
  if(model)model.setState(mode==='lite'?liteState():modelState());
 }
@@ -146,7 +164,7 @@ function requirement(g){
 function fitting(){
  if(!has(collection,category))return '';
  const items=gear.filter(g=>g[8]===category),inRoom=isFurniture(items[0]),opened=items.filter(g=>gearOpen(g,state)).length;
- return `<section id="fittingPanel" class="fitting" tabindex="-1" aria-labelledby="fittingTitle"><header><div><h3 id="fittingTitle">${collection[category][0]}</h3><small>Открыто ${opened} из ${items.length}</small></div><button data-action="close-fit">Закрыть</button></header><div class="variants">${items.map(g=>{
+ return `<section id="fittingPanel" class="fitting" tabindex="-1" aria-labelledby="fittingTitle"><header><div><h3 id="fittingTitle">${collection[category][0]}</h3><small class="fitting-count">${opened} из ${items.length} открыто</small></div><button data-action="close-fit">Закрыть</button></header><div class="variants">${items.map(g=>{
   const open=gearOpen(g,state),on=state.equipped[g[3]]===g[0],trial=trying===g[0],need=requirement(g);
   return `<article class="variant ${trial?'is-trying':''}"><div class="variant-title"><span class="swatch" style="--swatch:${g[7]}" aria-hidden="true">${g[5]}</span><div><b>${g[1]}</b><small>${on?(inRoom?'В комнате':'На Плюше'):open?'Открыто':'Пока закрыто'}</small></div></div><p class="subtitle">${text(need.label)}${need.remaining&&!open?' · '+text(need.remaining):''}</p><div class="row"><button data-try="${g[0]}" aria-pressed="${trial}">${trial?'Убрать примерку':inRoom?'Посмотреть':'Примерить'}</button>${open?`<button class="primary" data-gear="${g[0]}">${on?(inRoom?'Убрать':'Снять'):(inRoom?'Поставить':'Надеть')}</button>`:g[0]==='glasses-6'?`<a class="btn" href="${studyUrl}#daily-quest">К квесту дня</a>`:g[4]?`<button data-mission="${g[4]}">К миссии</button>`:`<a class="btn" href="${studyUrl}#home">К занятиям</a>`}</div></article>`;
  }).join('')}</div></section>`;
@@ -154,9 +172,9 @@ function fitting(){
 function roomScene(){
  const stage=missionsWon()>=6?'Мастер приключений':missionsWon()>=3?'Любопытная Плюша':'Малышка Плюша';
  const stats=Object.keys(collection).map(id=>{const items=gear.filter(g=>g[8]===id);return {id,items,open:items.filter(g=>gearOpen(g,state)).length};});
- const tray=entries=>entries.map(({id,items,open})=>`<button class="category" data-category="${id}" aria-expanded="${category===id}" aria-controls="fittingPanel"><span aria-hidden="true">${items[0][5]}</span><b>${collection[id][0]}</b><small>${open} из ${items.length} открыто</small></button>`).join('');
+ const tray=entries=>entries.map(({id,items,open})=>`<button class="category" data-category="${id}" aria-expanded="${category===id}" aria-controls="fittingPanel"><span aria-hidden="true">${items[0][5]}</span><b>${collection[id][0]}</b><small class="fitting-count">${open} из ${items.length} открыто</small></button>`).join('');
  return `<section class="room-layout"><article class="panel room-card">${petStage()}<div class="scene-controls row"><button data-action="spin" aria-label="Повернуть Плюшу">↻ Повернуть</button><button data-action="zoom-out" aria-label="Отдалить">−</button><output id="petZoom" aria-label="Масштаб">${Math.round(zoom*100)}%</output><button data-action="zoom-in" aria-label="Приблизить">+</button></div><p class="friendship"><b>${stage}</b> · ${missionsWon()} из ${list.length} миссий</p><p id="roomGraphics" class="subtitle" hidden>Лёгкая графика. Плюшу можно крутить и приближать.</p><p class="subtitle">Проведи по фигурке, чтобы повернуть. Разведи пальцы или нажми «+», чтобы приблизить.</p>
- <div class="care row">${Object.entries(actions).filter(([id])=>id!=='feed').map(([id,[icon,label]])=>`<button data-action="${id}" ${id==='feed'&&!treats()?'disabled':''}>${icon} ${label}</button>`).join('')}</div><p class="mood" id="mood">${state.mood==='fed'&&state.lastFood?'Хрум! Плюша съела '+foods[state.lastFood].bite+'.':moods[state.mood]}</p><fieldset class="treat-picker"><legend>Что дать Плюше?</legend><div class="treat-choices">${Object.entries(foods).map(([id,x])=>`<button type="button" data-food="${id}" aria-pressed="${food===id}"><span aria-hidden="true">${x.emoji}</span> ${x.label}</button>`).join('')}</div><div class="treat-footer"><button class="primary" data-action="feed" ${treats()?'':'disabled'}>Покормить</button><span class="subtitle">Угощения: <b>${treats()}</b></span></div></fieldset><p class="subtitle">Новое угощение за каждую впервые пройденную миссию.</p></article>
+ <div class="care row" aria-label="Поиграть с Плюшей">${Object.entries(actions).filter(([id])=>id!=='feed').map(([id,[icon,label]])=>`<button data-action="${id}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}</div><p class="mood" id="mood">${state.mood==='fed'&&state.lastFood?'Хрум! Плюша съела '+foods[state.lastFood].bite+'.':moods[state.mood]}</p>${foodBoard()}</article>
  <article class="panel wardrobe"><h2>Гардероб</h2><p class="subtitle">Выбери вид вещи. Примерка ничего не меняет навсегда.</p><div class="gear-grid">${tray(stats.filter(x=>!isFurniture(x.items[0])))}</div><h2 class="decor-title">Обстановка</h2><div class="gear-grid">${tray(stats.filter(x=>isFurniture(x.items[0])))}</div><p class="subtitle">Школьные занятия: <b>${regular()}</b> · Миссии: <b>${missionsWon()} из ${list.length}</b></p>${fitting()}</article></section>`;
 }
 function portal(){
@@ -164,13 +182,21 @@ function portal(){
 }
 function sceneStatus(){
  const m=mission.data,q=m.questions[mission.i],chosen=mission.choice;
- return `<section class="panel quiz"><button data-action="back">К порталам</button><p class="subtitle">${worldData[m.world].name} · ${levels[m.level][0]} · ${mission.i+1} из ${m.questions.length}</p><h1>${text(m.title)}</h1><h2>${text(q.prompt)}</h2><div class="answers">${q.options.map((o,i)=>`<button data-answer="${i}" ${chosen===null?'':'disabled'} ${chosen===i?'data-chosen="true"':''}>${text(o)}</button>`).join('')}</div>${chosen===null?`<button data-action="hint" aria-expanded="${mission.hint}">Подсказка</button>${mission.hint?`<p class="hint">${text(q.hint)}</p>`:''}`:`<div class="feedback"><b>${q.options[chosen]===q.answer?'Верно!':'Давай разберёмся.'}</b><p>${text(q.explanation)}</p>${q.options[chosen]!==q.answer?`<p><b>Правильный ответ:</b> ${text(q.answer)}</p>`:''}</div><button class="primary" data-action="next">${mission.i+1===m.questions.length?'Завершить миссию':'Дальше'}</button>`}</section>`;
+ const dish=mission.food?foods[mission.food]:null;
+ const chapter=dish?dish.subject:worldData[m.world].name+' · '+levels[m.level][0];
+ return `<section class="panel quiz"><button data-action="${dish?'food-back':'back'}">${dish?'К угощениям':'К порталам'}</button><p class="subtitle">${chapter} · ${mission.i+1} из ${m.questions.length}</p><h1>${text(m.title)}</h1><h2>${text(q.prompt)}</h2><div class="answers">${q.options.map((o,i)=>`<button data-answer="${i}" ${chosen===null?'':'disabled'} ${chosen===i?'data-chosen="true"':''}>${text(o)}</button>`).join('')}</div>${chosen===null?`<button data-action="hint" aria-expanded="${mission.hint}">Подсказка</button>${mission.hint?`<p class="hint">${text(q.hint)}</p>`:''}`:`<div class="feedback"><b>${q.options[chosen]===q.answer?'Верно!':'Давай разберёмся.'}</b><p>${text(q.explanation)}</p>${q.options[chosen]!==q.answer?`<p><b>Правильный ответ:</b> ${text(q.answer)}</p>`:''}</div><button class="primary" data-action="next">${mission.i+1===m.questions.length?(dish?'Проверить результат':'Завершить миссию'):'Дальше'}</button>`}</section>`;
 }
 function result(){
+ if(mission.food){
+  const dish=foods[mission.food],m=mission.data,good=mission.score>=m.threshold;
+  const title=mission.first?'Ура! Угощение добыто!':good?'Отличная тренировка!':'Можно попробовать ещё';
+  const tip=mission.first?'Угощение теперь в запасе. Дай его Плюше сейчас или оставь на потом.':mission.changedDay?'Наступил новый день. Открой сегодняшние задания, чтобы пополнить запас.':good?'Это угощение уже было добыто сегодня. Задания можно повторять для тренировки.':'Нужно ответить верно на '+m.threshold+' из '+m.questions.length+'. Подсказки помогут разобраться.';
+  return `<section class="panel result ${mission.first?'celebration':''}"><span class="rare">${dish.emoji} ${dish.label}</span><h1>${title}</h1><p>Верных ответов: <b>${mission.score} из ${m.questions.length}</b>.</p><p>${tip}</p><div class="row">${mission.first?`<button class="primary" data-feed-food="${mission.food}">Покормить Плюшу</button>`:''}<button class="${mission.first?'':'primary'}" data-action="food-back">К угощениям</button><button data-food="${mission.food}">Повторить</button></div></section>`;
+ }
  const m=mission.data,good=mission.score>=threshold(m),newGear=gear.find(g=>g[4]===m.id);
  return `<section class="panel result ${good?'celebration':''}">${good?'<div class="sparkles" aria-hidden="true"><i>✧</i><i>✦</i><i>✷</i><i>✦</i><i>✧</i></div>':''}<span class="rare">${worldData[m.world].name}</span><h1>${good?'Ура! Миссия пройдена!':'Ты сделала первый шаг!'}</h1><p>Правильных ответов: <b>${mission.score} из ${m.questions.length}</b>.</p><p>${good?(mission.first&&newGear?'Новинка: '+newGear[1]+'. '+(newGear[3]==='room'?'Уже в домике!':'Плюша уже примерила её!')+' И ещё одно угощение.':'Лучший результат сохранён. Повтор не начисляет награду ещё раз.'):'Для новой награды нужно '+threshold(m)+' правильных ответа. Подсказки помогут в следующей попытке.'}</p>${mission.first&&newGear?petStage(true):''}<div class="row"><button class="primary" data-action="go-room">В домик</button><button data-action="back">К порталам</button><button data-mission="${m.id}">Повторить</button></div></section>`;
 }
-let waitingFor3D=false,failed3D=false,mode='';
+let waitingFor3D=false,failed3D=false,mode='',pendingFeed=null;
 function showModel(){
  const target=qs('#petCanvas'),scene=target?.closest('.space'),hint=qs('#roomGraphics');
  if(!scene||!model)return;
@@ -178,6 +204,7 @@ function showModel(){
  scene.classList.add('rendered');
  if(mode==='three')scene.classList.add('full-graphics');
  if(hint)hint.hidden=mode!=='lite';
+ if(pendingFeed?.scene===scene){if(Date.now()-pendingFeed.time<3000)model.react?.('feed',{food:pendingFeed.food});pendingFeed=null;}
 }
 function upgradeModel(){
  const canvas=qs('#petCanvas');
@@ -203,7 +230,7 @@ function upgradeModel(){
   failed3D=true;
   if(window.IslandsPetLite){mountLite();return;}
   waitingFor3D=true;
-  loadScript('pet-model-lite.js?v=26',mountLite,()=>{waitingFor3D=false;});
+  loadScript('pet-model-lite.js?v=28',mountLite,()=>{waitingFor3D=false;});
  }
  function mountThree(){
   waitingFor3D=false;
@@ -227,7 +254,7 @@ function upgradeModel(){
   if(!qs('#petCanvas')){waitingFor3D=false;return;}
   if(failed3D||typeof window.WebGL2RenderingContext!=='function'){lite();return;}
   if(window.IslandsPetModel){mountThree();return;}
-  loadScript('pet-model-three.js?v=26',mountThree,lite);
+  loadScript('pet-model-three.js?v=28',mountThree,lite);
  };
  const idle=()=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(load,{timeout:400}):setTimeout(load,30);
  if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>window.requestAnimationFrame(idle));else idle();
@@ -252,20 +279,43 @@ function react(kind){
  scene.dataset.reaction=kind;
  scene.querySelectorAll?.('.scene-emote i').forEach((el,i)=>el.textContent=symbols[kind]?.[i]??'');
  if(kind==='spin')model?.spin?.();
- else model?.react?.(kind,kind==='feed'?{food}:undefined);
+ else if(model)model.react?.(kind,kind==='feed'?{food}:undefined);
+ else if(kind==='feed')pendingFeed={scene,food,time:Date.now()};
 }
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&category){const last=category;category=null;trying=null;draw();qs('[data-category="'+last+'"]')?.focus();}});
 document.addEventListener('change',ev=>{
- if(ev.target.id==='roomTheme')theme?.setMode(ev.target.value);
+ if(ev.target.name==='room-theme'&&ev.target.checked)theme?.setMode(ev.target.value);
 });
+function startFood(id){
+ const date=foodRules?.today(),m=foodRules?.lesson(id,date);
+ if(!eligible()||!m)return;
+ category=null;trying=null;roomTab='room';
+ mission={data:{...m,title:foods[id].emoji+' '+foods[id].label},food:id,i:0,score:0,choice:null,hint:false,done:false};
+ snd('open');draw(true);qs('.quiz')?.scrollIntoView?.({block:'start'});
+}
+function focusFood(id){
+ qs('[data-food="'+id+'"]')?.focus?.({preventScroll:true});qs('.room-food')?.scrollIntoView?.({block:'nearest'});
+}
+function feed(id){
+ if(!eligible()||roomTab!=='room'||(mission&&(!mission.done||!mission.food)))return;
+ refreshState();
+ if(!canFeed(id)){tell('В запасе пока нет этого угощения.');draw();return;}
+ const pantry=foodRules?.spend(state.pantry,id);
+ const next={...state,pantry:pantry??state.pantry,mood:'fed',lastFood:id,fed:state.fed+Number(!pantry)};
+ // Audio starts in the user's trusted tap event; this works with iOS autoplay rules.
+ if(!persist(next))return;
+ mission=null;food=id;snd('feed',id);draw(false,'feed');tell(qs('#mood')?.textContent??'Плюша поела!');
+ if(window.matchMedia?.('(max-width: 720px)')?.matches)qs('.space')?.scrollIntoView?.({block:'nearest'});
+ qs('[data-food="'+id+'"]')?.focus({preventScroll:true});
+}
 function start(id){const m=list.find(x=>x.id===id);if(!eligible()||!m)return;category=null;trying=null;mission={data:m,i:0,score:0,choice:null,hint:false,done:false};snd('open');draw(true);}
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=d.action;
  if(d.level&&has(levels,d.level)){level=d.level;snd();draw();qs('[data-level="'+level+'"]')?.focus();return;}
  if(d.mission){start(d.mission);return;}
- if(d.food&&has(foods,d.food)&&!mission&&roomTab==='room'&&eligible()){
-  food=d.food;draw();qs('[data-food="'+food+'"]')?.focus({preventScroll:true});return;
- }
+ if(d.food&&has(foods,d.food)&&roomTab==='room'&&(!mission||mission.done)){startFood(d.food);return;}
+ if(d.feedFood&&has(foods,d.feedFood)){feed(d.feedFood);return;}
+ if(a==='food-back'&&mission?.food){const id=mission.food;mission=null;draw();focusFood(id);return;}
  if(d.category&&has(collection,d.category)){
   category=d.category;trying=null;draw();
   qs('#fittingPanel')?.focus();
@@ -274,7 +324,7 @@ document.addEventListener('click',ev=>{
  }
  if(d.try){const g=itemById(d.try);if(!g||g[8]!==category)return;trying=trying===g[0]?null:g[0];snd('equip');draw(false,'equip');qs('[data-try="'+g[0]+'"]')?.focus({preventScroll:true});return;}
  if(a==='close-fit'){const last=category;category=null;trying=null;draw();qs('[data-category="'+last+'"]')?.focus();return;}
- if(d.gear){const g=itemById(d.gear);if(!g||!gearOpen(g,state))return;trying=null;const equipped={...state.equipped};if(equipped[g[3]]===g[0])delete equipped[g[3]];else equipped[g[3]]=g[0];if(persist({...state,equipped})){snd('equip');draw(false,'equip');qs('[data-gear="'+g[0]+'"]')?.focus({preventScroll:true});}return;}
+ if(d.gear){refreshState();const g=itemById(d.gear);if(!g||!gearOpen(g,state))return;trying=null;const equipped={...state.equipped};if(equipped[g[3]]===g[0])delete equipped[g[3]];else equipped[g[3]]=g[0];if(persist({...state,equipped})){snd('equip');draw(false,'equip');qs('[data-gear="'+g[0]+'"]')?.focus({preventScroll:true});}return;}
  if(a==='zoom-in'||a==='zoom-out'){zoomTo(zoom+(a==='zoom-in'?.15:-.15));return;}
  if(d.answer!==undefined&&mission&&!mission.done&&mission.choice===null){const q=mission.data.questions[mission.i],k=Number(d.answer);if(!Number.isInteger(k)||k<0||k>=q.options.length)return;
   mission.choice=k;const good=q.options[k]===q.answer;if(good)mission.score++;snd(good?'answer':'retry');draw();qs('[data-action=next]')?.focus();return;}
@@ -283,7 +333,16 @@ document.addEventListener('click',ev=>{
  if(a==='hint'&&mission&&!mission.done&&mission.choice===null){mission.hint=!mission.hint;snd();draw();qs('[data-action=hint]')?.focus();return;}
  if(a==='next'&&mission&&!mission.done&&mission.choice!==null){
   if(mission.i+1<mission.data.questions.length){mission.i++;mission.choice=null;mission.hint=false;snd();draw(true);return;}
-  const m=mission.data,first=!passed(state,m.id)&&mission.score>=threshold(m);
+  const m=mission.data;
+  refreshState();
+  if(mission.food){
+   mission.changedDay=m.date!==foodRules.today();
+   const earned=mission.changedDay?null:foodRules.earn(state.pantry,mission.food,m.date,{score:mission.score,size:m.questions.length});
+   if(earned&&!persist({...state,pantry:earned}))return;
+   mission.first=!!earned;mission.done=true;
+   snd(earned?'win':mission.score>=m.threshold?'answer':'encourage');draw(true);return;
+  }
+  const first=!passed(state,m.id)&&mission.score>=threshold(m);
   const newItem=first?gear.find(g=>g[4]===m.id):null;
   const equipped=newItem?{...state.equipped,[newItem[3]]:newItem[0]}:state.equipped;
   if(!persist({...state,equipped,best:{...state.best,[m.id]:Math.max(state.best[m.id]??0,mission.score)}}))return;
@@ -292,12 +351,11 @@ document.addEventListener('click',ev=>{
   draw(true,newItem?'unlock':null);return;
  }
  if(a==='spin'){draw(false,'spin');qs('[data-action=spin]')?.focus();return;}
- if(has(actions,a)){
-  if(a==='feed'&&!treats())return;
+ if(!mission&&roomTab==='room'&&has(actions,a)&&a!=='feed'){
+  refreshState();
   const mood=actions[a][2];
-  // Keep the mobile audio trigger synchronous inside the trusted click.
-  snd(a,a==='feed'?food:undefined);
-  if(!persist({...state,mood,fed:state.fed+Number(a==='feed'),...(a==='feed'?{lastFood:food}:{})}))return;
+  if(!persist({...state,mood}))return;
+  snd(a);
   draw(false,a);
   const message=qs('#mood');if(message)tell(message.textContent);qs('[data-action='+a+']')?.focus();
  }
@@ -345,5 +403,6 @@ async function startRoom(){
   if(offline)tell('Показываем прогресс с этого устройства.');
  }catch{blocked('Не удалось загрузить профиль. Попробуй снова из игры.');}
 }
+window.addEventListener?.('storage',ev=>{if(ev.key===db&&!mission&&roomTab==='room'){refreshState();draw();}});
 startRoom();
 })();

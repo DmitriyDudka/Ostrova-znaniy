@@ -22,6 +22,7 @@ for n in (192,512):
 PY
 python3 "$root/cloud/launch-art.py" "$release/public"
 if [[ -f "$root/preview/build.py" ]]; then
+ cat "$root/preview/interface-polish.css" >> "$release/public/style.css"
  python3 "$root/preview/build.py" "$release/public/preview"
  python3 "$root/preview/build.py" "$release/public/learning-v9" --family
  cp "$release/public/learning-v9/index.html" "$release/public/study.html"
@@ -41,7 +42,7 @@ for route, mode, study, sound, label in [
  (out/'index.html').write_text(html)
  for f in ('room.css','room.js','room-theme.js','missions.js','pet-model-three.js','three-LICENSE.txt'):
   copyfile(src/f,out/f)
- for f in ('room.js','room-theme.js','pet-model-lite.js','daily-quest.js'):
+ for f in ('room.js','room-theme.js','pet-model-lite.js','daily-quest.js','food-missions.js'):
   copyfile(dst.parent/'room-compat'/f,out/f)
 PYROOM
  rm -rf "$release/room-compat"

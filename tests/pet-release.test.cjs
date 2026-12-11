@@ -22,6 +22,8 @@ test('release serves and links the family room and isolates test room',async()=>
   assert.equal((await fetchAsset(prefix+'/pet-room/pet-model-three.js?v=2')).statusCode,200);
   assert.match((await fetchAsset(prefix+'/pet-room/pet-model-lite.js?v=25')).body,/IslandsPetLite/);
   assert.equal((await fetchAsset(prefix+'/pet-room/room.css')).statusCode,200);
+  assert.match(room.body,/food-missions\.js/);
+  assert.equal((await fetchAsset(prefix+'/pet-room/food-missions.js?v=28')).statusCode,200);
  }
  assert.equal((await fetchAsset('/pet-room')).headers.Location,'/pet-room/');
  assert.equal((await fetchAsset('/learning-v9/sound.js?v=16')).statusCode,200);
@@ -36,7 +38,7 @@ async function openRoom(signedIn){
   received.push({url,options});
   return {ok:signedIn,status:signedIn?200:401,json:async()=>({childId:id,progress:{completed:Object.fromEntries(Array.from({length:6},(_,i)=>['math-'+(i+1),{}]))}})};
  }};
- for(const JS of ['missions.js','room.js'])vm.runInNewContext(fs.readFileSync(path.join(build,'public/pet-room',JS),'utf8'),ctx);
+ for(const JS of ['missions.js','food-missions.js','room.js'])vm.runInNewContext(fs.readFileSync(path.join(build,'public/pet-room',JS),'utf8'),ctx);
  await new Promise(resolve=>setImmediate(resolve));
  return {live,received,keys,id};
 }

@@ -8,7 +8,7 @@ function boot(map=new Map(),sample=false){
  const node=k=>{if(!nodes.has(k))nodes.set(k,{innerHTML:'',textContent:'',dataset:{},setAttribute(){},focus(){}});return nodes.get(k);};
  const window={IslandsSound:{play:(k,style)=>{sounds.push(k);clips.push([k,style]);}}};const d={documentElement:node('document'),querySelector:k=>k==='#petCanvas'?null:node(k),addEventListener(k,fn){listeners[k]=fn;}};
  const c={window,document:d,location:{search:sample?'?wardrobe=1':''},URLSearchParams,localStorage:{getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)},setTimeout:fn=>fn()};
- vm.runInNewContext(src('missions.js'),c);vm.runInNewContext(src('room.js'),c);
+ vm.runInNewContext(src('missions.js'),c);vm.runInNewContext(src('food-missions.js'),c);vm.runInNewContext(src('room.js'),c);
  const hit=d=>listeners.click({target:{closest:()=>({dataset:d})}});
  return {window,map,sounds,clips,hit,html:()=>node('#roomMain').innerHTML,stored:()=>JSON.parse(map.get(KEY)??'null')};
 }
@@ -16,9 +16,9 @@ const record=n=>JSON.stringify({completed:Object.fromEntries(Array.from({length:
 test('existing school work is required and never overwritten',()=>{
  const m=new Map([[OLD,record(5)]]), app=boot(m);assert.match(app.html(),/5 из 6/);assert.match(app.html(),/Осталось ещё одно занятие/);assert.doesNotMatch(app.html(),/petCanvas/);
  app.hit({mission:'ice-bridge'});assert.match(app.html(),/5 из 6/);
- m.set(OLD,record(6));const ready=boot(m);assert.match(ready.html(),/petCanvas/);assert.match(ready.html(),/Угощения: <b>1/);
- ready.hit({action:'feed'});ready.hit({action:'feed'});assert.equal(ready.stored().fed,1);
- assert.match(boot(m).html(),/Угощения: <b>0/);assert.equal(m.get(OLD),record(6));
+ m.set(OLD,record(6));const ready=boot(m);assert.match(ready.html(),/petCanvas/);assert.match(ready.html(),/Общий запас: <b>1/);
+ ready.hit({feedFood:'apple'});ready.hit({feedFood:'apple'});assert.equal(ready.stored().fed,1);
+ assert.match(boot(m).html(),/Общий запас: <b>0/);assert.equal(m.get(OLD),record(6));
 });
 test('nine distinct missions accept all right and all wrong paths, without duplicate rewards',()=>{
  const m=new Map([[OLD,record(6)]]),a=boot(m),missions=a.window.ISLANDS_ROOM_MISSIONS;
@@ -40,7 +40,7 @@ test('nine distinct missions accept all right and all wrong paths, without dupli
   }
   assert.match(a.html(),/Повтор не начисляет награду/);
  }
- a.hit({action:'go-room'});assert.match(a.html(),/Мастер приключений/);assert.match(a.html(),/Угощения: <b>10/);
+ a.hit({action:'go-room'});assert.match(a.html(),/Мастер приключений/);assert.match(a.html(),/Общий запас: <b>10/);
  assert.equal(Object.keys(a.stored().best).length,9);assert.equal(m.get(OLD),record(6));
  a.hit({gear:'bow'});a.hit({gear:'glasses'});a.hit({gear:'lantern'});
  if(a.stored().equipped.hat!=='bow')a.hit({gear:'bow'});
@@ -54,7 +54,7 @@ test('nine distinct missions accept all right and all wrong paths, without dupli
 
 test('care triggers distinct cues and preview fitting keeps normal progress untouched',()=>{
  const m=new Map([[OLD,record(6)]]),a=boot(m);
- for(const action of ['feed','play','pat'])a.hit({action});
+ a.hit({feedFood:'apple'});for(const action of ['play','pat'])a.hit({action});
  assert.deepEqual(a.sounds,['feed','play','pat']);
  const before=m.get(KEY),sample=boot(m,true);
  assert.match(sample.html(),/data-garment="scarf"/);
@@ -145,14 +145,44 @@ test('curtains and 3D desk remain independently equipped; swapping furniture pre
  assert.equal(app.stored().equipped.curtain,'curtain-4');
  assert.doesNotMatch(app.html(),/room-with-laptop/);
 });
-test('all five foods are available; only feeding spends a treat and records the chosen food',()=>{
+const {today,lesson}=require('./food-missions.js');
+function solve(a,id,score){
+ const m=lesson(id,today());a.hit({food:id});
+ for(const [i,q] of m.questions.entries()){
+  assert(a.html().includes(q.prompt.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))));
+  a.hit({action:'hint'});assert.match(a.html(),/class="hint"/);
+  a.hit({answer:String(q.options.findIndex(o=>i<score?o===q.answer:o!==q.answer))});
+  assert.match(a.html(),i<score?/Верно!/:/Правильный ответ/);
+  a.hit({action:'next'});
+ }
+}
+test('eight distinct food cards lead to a real quiz; legacy treats and new food stock are separate',()=>{
  const map=new Map([[OLD,record(6)]]),app=boot(map);
- assert.equal((app.html().match(/data-food=/g)||[]).length,5);
- app.hit({food:'pear'});
- assert.equal(app.stored(),null);
- app.hit({action:'feed'});assert.equal(app.stored().fed,1);
- assert.equal(app.stored().lastFood,'pear');assert.match(app.html(),/Плюша съела грушу/);
+ assert.equal((app.html().match(/data-food=/g)||[]).length,8);
+ assert.match(app.html(),/Яблоко.*Математика/);
+ assert.match(app.html(),/Сыр.*Окружающий мир/);
+ assert.match(app.html(),/Мясо.*Русский язык/);
+ assert.match(app.html(),/Торт.*Задачи со смекалкой/);
+ app.hit({feedFood:'cheese'});assert.equal(app.stored(),null);
+ app.hit({feedFood:'pear'});assert.equal(app.stored().fed,1);assert.equal(app.stored().lastFood,'pear');
+ assert.match(app.html(),/Плюша съела грушу/);
  assert.deepEqual(app.clips.at(-1),['feed','pear']);
- app.hit({food:'carrot'});app.hit({action:'feed'});
- assert.equal(app.stored().fed,1);assert.equal(app.stored().lastFood,'pear');
+ app.hit({feedFood:'carrot'});assert.equal(app.stored().fed,1);assert.equal(app.stored().lastFood,'pear');
+ solve(app,'cheese',2);
+ assert.equal(app.stored().pantry.stock.cheese,1);
+ assert.match(app.html(),/Угощение добыто/);
+ app.hit({feedFood:'cheese'});assert.equal(app.stored().pantry.stock.cheese,undefined);
+ assert.equal(app.stored().fed,1);assert.equal(app.stored().lastFood,'cheese');
+ assert.match(app.html(),/Плюша съела сыр/);assert.deepEqual(app.clips.at(-1),['feed','cheese']);
+ assert.match(boot(map).html(),/Сегодня уже добыто/);assert.equal(map.get(OLD),record(6));
+});
+test('cake needs the tougher score, wrong answers explain and retries never duplicate the award',()=>{
+ const map=new Map([[OLD,record(6)]]),app=boot(map),tab=boot(map);
+ solve(app,'cake',2);assert.match(app.html(),/Можно попробовать ещё/);assert.equal(app.stored(),null);
+ solve(app,'cake',3);assert.match(app.html(),/Угощение добыто/);assert.equal(app.stored().pantry.stock.cake,1);
+ solve(tab,'cake',3);assert.match(tab.html(),/уже было добыто сегодня/);assert.equal(tab.stored().pantry.stock.cake,1);
+ tab.hit({action:'food-back'});assert.match(tab.html(),/Добыть еду/);
+ tab.hit({feedFood:'cake'});assert.equal(tab.stored().pantry.stock.cake,undefined);
+ app.hit({feedFood:'cake'});assert.equal(app.stored().pantry.stock.cake,undefined);
+ assert.equal(app.stored().fed,0);
 });

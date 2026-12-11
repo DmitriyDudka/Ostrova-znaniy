@@ -102,7 +102,8 @@
       }
       return b;
     }
-    let mesh = build();
+    let mesh = build(), snack=null;
+    const colors={apple:[218,85,86],berry:[183,72,120],carrot:[236,138,63],pear:[161,181,88],biscuit:[188,127,79],cheese:[247,182,63],meat:[171,87,70],cake:[249,161,186]};
     function draw() {
       if (gone) return;
       const w=box.w, h=box.h;
@@ -132,7 +133,8 @@
         ctx.restore();
       }
       const faces=[];
-      for(const m of mesh) {
+      const shown=snack ? mesh.concat([{x:.44,y:-.12,z:.39,rx:.15,ry:.11,rz:.10,color:snack.color}]) : mesh;
+      for(const m of shown) {
         const center=view(m.x,m.y,m.z);
         const small=Math.max(m.rx,m.ry,m.rz)<.25, t=small?trigSmall:trig, l=small?latSmall:lat;
         const points=l.map(([radius,ny])=>t.map(([nx,nz])=>{
@@ -175,16 +177,18 @@
         liftY=Math.sin(Math.PI*p)*motion.lift;
         if(p===1){liftY=0;yaw%=TAU;motion=null;}
       }
+      if(snack&&t>=snack.end)snack=null;
       draw();
-      if(motion)queue();
+      if(motion||snack)queue();
     }
     function animate(distance,lift,duration) {
       if(options.reducedMotion||reduce()){yaw+=distance?Math.PI/3:0;queue();return;}
       motion={t:now(),start:yaw,distance,lift,duration};queue();
     }
     function spin(){animate(TAU,.04,900);}
-    function react(kind){
-      if(kind==='nap'||kind==='equip'||kind==='pat'||kind==='feed'){queue();return;}
+    function react(kind,options={}){
+      if(kind==='feed'){snack={color:colors[options.food]||colors.apple,end:now()+480};queue();return;}
+      if(kind==='nap'||kind==='equip'||kind==='pat'){queue();return;}
       animate(kind==='dance'?Math.PI*2:0,kind==='wave'?.07:.18,460);
     }
     function setZoom(v){
